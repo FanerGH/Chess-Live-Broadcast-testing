@@ -87,7 +87,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 </footer>
 <script src="config.js"></script>
 <script src="db.js?v=2"></script>
-<script src="polska.js"></script>
+<script src="polska.js?v=2"></script>
 <script>
 let all=[],filter='Wszystkie',posts=[],poland=null,polandError='',loaded=false;
 let tab=location.hash.slice(1);
@@ -142,7 +142,7 @@ function render(){
   if(tab==='polska'){
     const list=(poland||[]).filter(t=>norm(t.nazwa+' '+t.miejsce).includes(query));
     const now=Date.now();
-    $('list').innerHTML=grid('Turnieje w Polsce',list.map(t=>card({link:t.link,nazwa:t.nazwa,miejsce:t.miejsce,start_at:new Date(t.start).toISOString(),koniec_at:new Date(t.koniec).toISOString()},t.start>now?'Wkrótce':t.koniec+86400000<now?'Zakończony':'Trwa')))+(list.length?'<p class="note">Lista tworzy się sama z transmisji na Lichess.</p>':'');
+    $('list').innerHTML=grid('Turnieje w Polsce',list.map(t=>card({link:t.link,nazwa:t.nazwa,miejsce:t.miejsce,start_at:new Date(t.start).toISOString(),koniec_at:new Date(t.koniec).toISOString()},t.start>now?'Wkrótce':'Trwa')))+(list.length?'<p class="note">Lista tworzy się sama z transmisji na Lichess.</p>':'');
     $('msg').textContent=polandError||(!poland?'Szukam turniejów na Lichess…':list.length?'':'Nie ma teraz turniejów z Polski.');
     return;
   }

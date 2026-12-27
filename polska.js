@@ -6,26 +6,28 @@ function isPolishOtb(tour){
   /* gdy organizator podał miejsce, decyduje miejsce; inaczej nazwa */
   return place?PL_PLACE.test(place):/\b(poland|polish|polska|polski|polskie|polsce)\b/i.test(name);
 }
+/* Data końca z Lichess to często start ostatniej rundy, stąd kilka godzin zapasu,
+   chyba że Lichess sam mówi, że ta runda jeszcze trwa albo już się skończyła. */
+const isOver=(end,round,now=Date.now())=>!round?.ongoing&&end+(round?.finished?0:6*3600000)<now;
 async function lichessPoland(){
-  try{const c=JSON.parse(sessionStorage.getItem('polska'));if(c&&Date.now()-c.at<30*60000)return c.list}catch(e){}
-  const found=new Map(),old=Date.now()-30*86400000;
+  try{const c=JSON.parse(sessionStorage.getItem('polska2'));if(c&&Date.now()-c.at<10*60000)return c.list}catch(e){}
+  const found=new Map();
   let answered=false;
   for(const q of ['Poland','Polska','Polish','Mistrzostwa','Warsaw','Warszawa','Krakow']){
     const r=await fetch('https://lichess.org/api/broadcast/search?q='+q,{headers:{Accept:'application/json'}});
     if(r.status===429)break;
     if(!r.ok)continue;
     answered=true;
-    for(const {tour} of (await r.json()).currentPageResults||[]){
+    for(const {tour,round} of (await r.json()).currentPageResults||[]){
       const [start,end=start]=tour?.dates||[];
-      if(!tour?.id||!start||end<old||!isPolishOtb(tour))continue;
+      if(!tour?.id||!start||isOver(end,round)||!isPolishOtb(tour))continue;
       found.set(tour.id,{id:tour.id,nazwa:tour.name,miejsce:tour.info?.location||'',start,koniec:end,link:`https://lichess.org/broadcast/${tour.slug||'turniej'}/${tour.id}`});
     }
   }
   if(!answered)throw new Error('Lichess nie odpowiada. Spróbuj za chwilę.');
-  const now=Date.now(),done=t=>t.koniec+86400000<now;
-  /* najpierw trwające i najbliższe, potem zakończone od najnowszych */
-  const list=[...found.values()].sort((a,b)=>done(a)-done(b)||(done(a)?b.koniec-a.koniec:a.start-b.start));
-  try{sessionStorage.setItem('polska',JSON.stringify({at:now,list}))}catch(e){}
+  /* trwające i najbliższe na początku */
+  const list=[...found.values()].sort((a,b)=>a.start-b.start);
+  try{sessionStorage.setItem('polska2',JSON.stringify({at:Date.now(),list}))}catch(e){}
   return list;
 }
 /* ustawienia organizatora: ukryte turnieje, poprawione nazwy, limit */
