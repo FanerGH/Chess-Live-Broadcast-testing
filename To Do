@@ -1,3 +1,10 @@
 Kiedy jest ta nakładka z komentarzem po lewej to ma nie przesuwać szachownicy tylko ma być jakby "nad nią"
 
 Przycisk "Wyczyść" wraca również do aktualnej pozycji po manualnym zmienieniu pozycji
+
+Wrzucić stockfisha 19 na bazę danych i każdą aktualnie oglądaną partię analizuje dokładnie
+
+Kiedy partia jest wygrana przez zawodnika jest animacja. Rozpada się król osoby przegranej. Po prawej stronie przy przy rogu zawodnika wygranego pojawia się korona. Po prawej stronie przy rogu zawodnika przegranego powiewa biała flaga(albo po prostu się pojawia)
+Animacje mają nie przesuwać szachownicy i pojawiają się tylko przy oglądaniu ostatniego ruchu partii (w widoku przybliżenia partii).
+
+Na stronie głównej dodaj zakładkę "Turnieje w Polsce" i w tej zakładce automatycznie pojawiają się turnieje z lichessa z polski (stacjonarne, nie online). Można je usunąć z panelu organizatora, bądź ograniczyć ich ilość i edytować.
