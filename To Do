@@ -8,3 +8,5 @@ Kiedy partia jest wygrana przez zawodnika jest animacja. Rozpada się król osob
 Animacje mają nie przesuwać szachownicy i pojawiają się tylko przy oglądaniu ostatniego ruchu partii (w widoku przybliżenia partii).
 
 Na stronie głównej dodaj zakładkę "Turnieje w Polsce" i w tej zakładce automatycznie pojawiają się turnieje z lichessa z polski (stacjonarne, nie online). Można je usunąć z panelu organizatora, bądź ograniczyć ich ilość i edytować.
+
+Na każdej stronie ma być tak, że gdy strona jest pusta lub się wczytuje to stopka przywiera do spodu
