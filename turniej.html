@@ -116,12 +116,29 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
 #floatBar{display:flex;align-items:center;gap:8px}#single button#floatMode,#floatMode{margin:0;padding:2px 9px;font-size:16px;line-height:1.3}
 #float.docked{position:static;width:auto;z-index:1;left:auto!important;right:auto;margin-bottom:12px}
 #float.docked #floatBar{cursor:default}#float.docked #floatSize{display:none}
-@media (max-width:1099px){#float.docked{max-width:640px;margin-left:auto;margin-right:auto}}
-@media (min-width:1100px){
-  #stage:has(>#float.docked:not([hidden])){display:grid;grid-template-columns:clamp(260px,24vw,440px) minmax(0,1fr);gap:16px;align-items:start}
-  #float.docked{position:sticky;top:12px;margin:0}
-  #stage:has(>#float.docked:not([hidden])) main{flex-wrap:wrap!important}
-}
+/* okno po lewej leży nad stroną i nie przesuwa szachownicy */
+#dock{position:sticky;top:12px;height:0;z-index:10}
+#dock>#float.docked{position:absolute;left:0;top:0;right:auto;bottom:auto;width:clamp(260px,23vw,400px)}
+@media (max-width:1099px){#floatMode{display:none}}
+/* koniec partii: rozpadający się król, korona i biała flaga */
+#topRow,#bottom{position:relative}
+.trophy{position:absolute;right:-34px;top:50%;transform:translateY(-50%);line-height:0}.trophy svg{width:28px;height:28px}
+@media (max-width:699px){.trophy{position:static;transform:none;margin-left:auto}.trophy svg{width:22px;height:22px}}
+.trophy .flag{transform-origin:5px 14px;animation:wave 1.2s ease-in-out infinite alternate}
+@keyframes wave{from{transform:skewY(-7deg) scaleX(.92)}to{transform:skewY(7deg) scaleX(1)}}
+.sq .shard{position:absolute;left:3%;top:3%;animation:1.3s .25s cubic-bezier(.5,0,1,.6) forwards}
+.sq .shard.done{animation-duration:.001s;animation-delay:0s}
+.sq .s1{clip-path:polygon(0 0,55% 0,45% 40%,0 45%);animation-name:s1}
+.sq .s2{clip-path:polygon(55% 0,100% 0,100% 48%,45% 40%);animation-name:s2}
+.sq .s3{clip-path:polygon(0 45%,45% 40%,55% 72%,0 76%);animation-name:s3}
+.sq .s4{clip-path:polygon(45% 40%,100% 48%,100% 74%,55% 72%);animation-name:s4}
+.sq .s5{clip-path:polygon(0 76%,55% 72%,100% 74%,100% 100%,0 100%);animation-name:s5}
+@keyframes s1{to{transform:translate(-22%,46%) rotate(-55deg)}}
+@keyframes s2{to{transform:translate(24%,44%) rotate(65deg)}}
+@keyframes s3{to{transform:translate(-20%,18%) rotate(-28deg)}}
+@keyframes s4{to{transform:translate(20%,20%) rotate(34deg)}}
+@keyframes s5{to{transform:translate(0,3%) rotate(5deg)}}
+@media (prefers-reduced-motion:reduce){.sq .shard{animation-duration:.001s;animation-delay:0s}.trophy .flag{animation:none}}
 #big.arrowing{touch-action:none}
 </style>
 <script src="motyw.js?v=3"></script>
@@ -135,10 +152,10 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
   <p>Parametry dla OBS: dopisz do adresu <code>&amp;obs=partia</code> lub <code>&amp;obs=tabela</code>.</p>
 </form>
 <div id="stage">
-<div id="float" class="docked" hidden>
+<div id="dock"><div id="float" class="docked" hidden>
   <div id="floatBar"><button id="floatMode" type="button"></button><span>Komentarz</span></div><button id="floatX" type="button" aria-label="Wyłącz okno">✕</button>
   <div id="tv" class="cam"></div><div id="floatSize" title="Zmień rozmiar">◢</div>
-</div>
+</div></div>
 <div id="content">
 <div id="tools">
   <select id="round" aria-label="Runda" hidden></select>
@@ -600,7 +617,7 @@ function analyse(){
   const next=wanted;
   if(!next)return;
   current=next;busy=true;pvs=[];
-  sf.postMessage('position fen '+current);sf.postMessage('go depth 20');
+  sf.postMessage('position fen '+current);sf.postMessage('go depth 22');
 }
 function showEngine(){
   if(!pvs[0])return;
@@ -611,7 +628,8 @@ function showEngine(){
 
 /* drugi silnik w tle ocenia kolejne ruchy partii */
 let sfb=null,job='',jobScore=0;
-const quick=new Map(),bests=new Map();
+const quick=new Map(),bests=new Map(),deep=new Set();
+let jobDepth=14;
 const finalScore=pos=>attacked(pos.b,pos.b.indexOf(pos.white?'K':'k'),!pos.white)?(pos.white?-10000:10000):0;
 function background(){
   sfb=newWorker(e=>{
@@ -619,7 +637,8 @@ function background(){
     if(s)jobScore=(s[1]==='mate'?Math.sign(+s[2])*10000:+s[2])*(job.split(' ')[1]==='w'?1:-1);
     if(!l.startsWith('bestmove')||!job)return;
     quick.set(job,jobScore);bests.set(job,l.split(' ')[1]);
-    if(!evals.has(job))evals.set(job,jobScore);
+    if(jobDepth>14)deep.add(job);
+    if(!evals.has(job)||jobDepth>14&&job!==wanted)evals.set(job,jobScore);
     job='';
     if(view)draw();
   });
@@ -627,31 +646,42 @@ function background(){
 }
 function pump(){
   if(!view||!sfb)return;
-  let next='',left=0;
+  const first=[],second=[];
   for(const pos of view.line){
     const f=toFen(pos);
-    if(quick.has(f))continue;
-    if(!legalAny(pos)){quick.set(f,finalScore(pos));evals.set(f,finalScore(pos));continue}
-    next||=f;left++;
+    if(!legalAny(pos)){quick.set(f,finalScore(pos));evals.set(f,finalScore(pos));deep.add(f);continue}
+    if(!quick.has(f))first.push(f);else if(!deep.has(f))second.push(f);
   }
-  $('progress').textContent=left>1?`Oceniam ruchy… zostało ${left}`:'';
+  /* najpierw szybko cała partia, potem jeszcze raz dokładniej */
+  $('progress').textContent=first.length>1?`Oceniam ruchy… zostało ${first.length}`:!first.length&&second.length>1?`Sprawdzam dokładniej… zostało ${second.length}`:'';
+  const next=first[0]||second[0];
   if(job||!next)return;
-  job=next;jobScore=0;
-  sfb.postMessage('position fen '+job);sfb.postMessage('go depth 14');
+  job=next;jobScore=0;jobDepth=first.length?14:18;
+  sfb.postMessage('position fen '+job);sfb.postMessage('go depth '+jobDepth);
 }
 
 /* ekran */
 const playerName=p=>{const n=p.user?.name||'Anonim',id=profile(n).fide;return id?`<a href="https://ratings.fide.com/profile/${+id}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(n)};
 const shown=()=>view.side.length?view.side.at(-1):view.line[view.ply];
-let drawnBoard='';
+let drawnBoard='',fallen={};
+const CROWN='<svg viewBox="0 0 28 28" aria-label="Korona"><path d="M3 8l6 5 5-9 5 9 6-5-3 14H6z" fill="#f2b81f" stroke="#8a6200" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+const FLAG='<svg viewBox="0 0 28 28" aria-label="Biała flaga"><path d="M5 3v23" stroke="#8a8f98" stroke-width="2.5" stroke-linecap="round"/><path class="flag" d="M6 4q5-3 10 0t9 0v11q-4 3-9 0t-10 0z" fill="#fff" stroke="#555" stroke-width="1.2"/></svg>';
 function draw(){
   const pos=shown(),g=view.game;
-  const bar=side=>`<div class="row"><span>${esc(g.players[side].user?.title||'')} ${playerName(g.players[side])} <small>${esc(g.players[side].rating)}</small></span><b ${clockAttr(g,side)}>${row(g,side).match(/<b [^>]*>(.*?)<\/b>/)[1]}</b></div>`;
+  /* animacja tylko na ostatnim ruchu zakończonej i rozstrzygniętej partii */
+  const winner=view.key!==null&&!view.side.length&&view.ply===view.line.length-1&&!live(g)&&g.winner;
+  const loserKing=winner?pos.b.indexOf(winner==='white'?'k':'K'):-1;
+  if(winner&&fallen.id!==view.id+winner)fallen={id:view.id+winner,at:Date.now()};
+  if(!winner)fallen={};
+  const settled=winner&&Date.now()-fallen.at>1600?' done':'';
+  const trophy=side=>!winner?'':side===winner?`<span class="trophy" title="Wygrana">${CROWN}</span>`:`<span class="trophy" title="Przegrana">${FLAG}</span>`;
+  const bar=side=>`<div class="row"><span>${esc(g.players[side].user?.title||'')} ${playerName(g.players[side])} <small>${esc(g.players[side].rating)}</small></span>${trophy(side)}<b ${clockAttr(g,side)}>${row(g,side).match(/<b [^>]*>(.*?)<\/b>/)[1]}</b></div>`;
   const grade=!view.side.length&&view.ply?mark(view.ply):'';
   const badge=i=>grade&&pos.last[1]===i?`<i class="badge ${GRADES[grade][0]}" title="${GRADES[grade][1]}">${grade}</i>`:'';
   $('grade').className=grade?GRADES[grade][0]:'';
   $('grade').textContent=grade?`${GRADES[grade][1]}: ${pos.san} ${grade}`:'';
   const cells=pos.b.map((p,i)=>`<div data-sq="${i}" class="sq ${((i>>3)+i)%2?'':'l'} ${pos.last.includes(i)?'h':''} ${view.from===i?'sel':''}">${p?`<svg class="${isWhite(p)?'w':'k'}" viewBox="0 0 45 45" aria-hidden="true">${SHAPES[p.toLowerCase()]}</svg>`:''}${badge(i)}</div>`);
+  if(loserKing>=0)cells[loserKing]=cells[loserKing].replace(/<svg.*<\/svg>/s,svg=>[1,2,3,4,5].map(n=>svg.replace('class="',`class="shard s${n}${settled} `)).join(''));
   if(view.flip)cells.reverse();
   $('bar').classList.toggle('flip',view.flip);
   $('top').innerHTML=bar(view.flip?'white':'black');$('bottom').innerHTML=bar(view.flip?'black':'white');
@@ -696,6 +726,7 @@ function openView(){
   if(obs)return;
   const id=viewId(),g=id&&games.get(id);
   document.body.classList.toggle('one',!!g);
+  fitDock();
   if(!g){view=null;wanted='';if(sf&&busy)sf.postMessage('stop');return}
   view={id,game:g,line:[fromFen(START+' w KQkq - 0 1')],ply:0,side:[],from:null,flip:false,key:null};
   try{engine()}catch(e){$('eval').textContent='Ta przeglądarka nie uruchomiła Stockfisha. Użyj analizy na Lichess.'}
@@ -929,12 +960,18 @@ function tick(){
 function showFloat(on){
   const link=commentaryLink();
   $('float').hidden=!on||!link;$('floatShow').hidden=on||!link;
-  setCam($('tv'),on?link:'');
+  setCam($('tv'),on?link:'');fitDock();
 }
 const floating=()=>!$('float').classList.contains('docked');
+/* w widoku partii przypięte okno mieści się na marginesie obok szachownicy */
+function fitDock(){
+  const el=$('float');
+  if(floating())return;
+  el.style.width=document.body.classList.contains('one')?Math.max(200,Math.min(400,$('single').getBoundingClientRect().left-$('dock').getBoundingClientRect().left-12))+'px':'';
+}
 function setMode(float){
   const el=$('float'),b=$('floatMode');
-  el.classList.toggle('docked',!float);el.removeAttribute('style');
+  el.classList.toggle('docked',!float);el.removeAttribute('style');fitDock();
   b.textContent=float?'⇤':'⧉';b.title=b.ariaLabel=float?'Przypnij z lewej strony':'Zamień na latające okienko';
 }
 async function loadAdminCommentary(){
@@ -965,11 +1002,13 @@ function setupFloat(){
     handle.onpointerup=handle.onpointercancel=()=>{handle.onpointermove=null};
   };
   drag($('floatBar'),false);drag($('floatSize'),true);
-  setMode(ustawienia.get('okno')==='latajace');
+  const narrow=matchMedia('(max-width:1099px)'),preferred=()=>setMode(narrow.matches||ustawienia.get('okno')==='latajace');
+  preferred();narrow.addEventListener('change',preferred);
   $('floatMode').onpointerdown=e=>e.stopPropagation();
   $('floatMode').onclick=()=>{const next=!floating();setMode(next);ustawienia.set('okno',next?'latajace':'przypiete')};
   $('floatX').onclick=()=>showFloat(false);
   $('floatShow').onclick=()=>showFloat(true);
+  addEventListener('resize',fitDock);
   addEventListener('resize',()=>{if(floating()&&!el.hidden&&el.style.left){const r=el.getBoundingClientRect();placeFloat(r.left,r.top,r.width)}});
 }
 
@@ -995,7 +1034,10 @@ function setupExtra(){
   addEventListener('ustawienia',()=>{syncSound();bar();if(view)draw()});
   $('obsOne').onclick=e=>copyObs(e.target,'partia',view.id);$('obsTable').onclick=e=>copyObs(e.target,'tabela');
   $('arrowBtn').onclick=()=>{arrowMode=!arrowMode;arrowFrom=null;drawArrows()};
-  $('arrowClear').onclick=()=>{arrows=[];drawArrows()};
+  $('arrowClear').onclick=()=>{
+    if(!view)return;
+    arrows=[];arrowFrom=null;view.side=[];view.from=null;view.ply=view.line.length-1;draw();
+  };
   $('graph').onclick=e=>{const r=$('graph').getBoundingClientRect();go(Math.round((e.clientX-r.left)/r.width*(view.line.length-1)))};
   $('pgnOne').onclick=()=>download(true);$('pgnAll').onclick=()=>download(false);
   $('commentary').onchange=e=>{
@@ -1163,7 +1205,7 @@ if(typeof document!=='undefined'){
 }
 </script>
 <script src="config.js"></script>
-<script src="stopka.js?v=2"></script>
+<script src="stopka.js?v=3"></script>
 <script src="czat.js?v=6"></script>
 </body>
 </html>
