@@ -78,6 +78,10 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
       <button>Zapisz wygląd</button> <span id="lookMsg"></span>
     </form>
   </details>
+  <details class="box" id="mod"><summary>Czat: moderacja</summary>
+    <label><input id="chatOn" type="checkbox"> Czat włączony</label> <button id="chatReload" type="button">Odśwież</button>
+    <p id="modMsg"></p><div id="modList"></div>
+  </details>
 </div>
 </main>
 <footer class="site-footer">
@@ -212,6 +216,32 @@ $('settings').onsubmit=async e=>{
     const r=await db(SET+'?id=eq.1',{method:'PATCH',body:JSON.stringify({logo,nazwa:$('brand').value.trim(),autor:$('author').value.trim(),copyright:$('copyright').value.trim(),linki})},token);
     $('lookMsg').textContent=r.length?'Zapisano.':'Nie zapisano: sprawdź e-mail w baza-ustawienia.sql.';
   }catch(err){fail(err);$('lookMsg').textContent='Nie zapisano.'}
+};
+const CHAT='/rest/v1/czat';
+async function loadChat(){
+  try{
+    const u=await db('/rest/v1/ustawienia?select=czat&id=eq.1',{},token);
+    $('chatOn').checked=u[0]?.czat!==false;
+    const rows=await db(CHAT+'?select=*&order=id.desc&limit=100',{},token);
+    $('modList').innerHTML=rows.map(r=>`<div class="row"><span><b>${esc(r.nick)}:</b> ${esc(r.tresc)}<br><small>${new Date(r.created_at).toLocaleString('pl-PL')} · ${esc(r.turniej)}</small></span><span><button data-del="chat${r.id}" data-msg="${r.id}" type="button">Usuń</button></span></div>`).join('')||'<p>Brak wiadomości.</p>';
+    $('modMsg').textContent='';
+  }catch(e){$('modMsg').textContent='Nie udało się wczytać czatu. Czy uruchomiłeś baza-czat.sql?'}
+}
+$('mod').ontoggle=()=>{if($('mod').open)loadChat()};
+$('chatReload').onclick=loadChat;
+$('chatOn').onchange=async()=>{
+  try{
+    const r=await db('/rest/v1/ustawienia?id=eq.1',{method:'PATCH',body:JSON.stringify({czat:$('chatOn').checked})},token);
+    $('modMsg').textContent=r.length?'Zapisano.':'Nie zapisano: brak uprawnień.';
+  }catch(e){fail(e)}
+};
+$('modList').onclick=async e=>{
+  const id=e.target.dataset.msg;if(!id)return;
+  e.stopPropagation();
+  try{
+    const r=await db(CHAT+'?id=eq.'+id,{method:'DELETE'},token);
+    await loadChat();if(!r.length)$('modMsg').textContent='Nie usunięto: sprawdź e-mail w baza-czat.sql.';
+  }catch(err){fail(err)}
 };
 async function open_(){setToken(token);loadSettings();try{await load()}catch(e){fail(e)}loadTop()}
 $('login').onsubmit=async e=>{

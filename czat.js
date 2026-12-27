@@ -1,0 +1,73 @@
+/* Czat przy turnieju. Teraz anonimowy.
+   LOGOWANIE W PRZYSZŁOŚCI: ustaw przed tym plikiem
+   window.czatKonto = { token: () => tokenSupabase, nick: () => 'Nazwa z konta' };
+   Baza sama zapisze wtedy user_id autora. */
+(()=>{
+  const q=new URLSearchParams(location.search),room=q.get('t')||q.get('gry');
+  if(!room||q.get('obs')||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
+  const account=()=>window.czatKonto||{};
+  const box=document.createElement('details');
+  box.id='chat';box.open=true;
+  box.innerHTML=`<summary>Czat</summary>
+    <div id="chatList" aria-live="polite"></div>
+    <form id="chatForm">
+      <input id="chatNick" placeholder="Twój nick" minlength="2" maxlength="24" required aria-label="Nick">
+      <input id="chatText" placeholder="Napisz wiadomość" maxlength="300" required autocomplete="off" aria-label="Wiadomość">
+      <button>Wyślij</button>
+    </form>
+    <p id="chatMsg"></p><small>Czat jest publiczny. Nie podawaj swoich danych.</small>`;
+  document.querySelector('.site-footer').before(box);
+  const el=id=>document.getElementById(id);
+  try{el('chatNick').value=localStorage.getItem('chatNick')||''}catch(e){}
+  async function api(path,opt={}){
+    const headers={apikey:CONFIG.key,'Content-Type':'application/json'},token=account().token?.();
+    if(token)headers.Authorization='Bearer '+token;
+    const r=await fetch(CONFIG.url.replace(/\/$/,'')+'/rest/v1/'+path,{...opt,headers});
+    const t=await r.text();
+    if(!r.ok){const e=new Error((t&&JSON.parse(t).message)||'Błąd '+r.status);throw e}
+    return t?JSON.parse(t):null;
+  }
+  let shown='';
+  async function load(){
+    try{
+      const rows=(await api('czat?select=id,nick,tresc,created_at&order=id.desc&limit=50&turniej=eq.'+encodeURIComponent(room))).reverse();
+      const key=rows.map(r=>r.id).join();
+      if(key===shown)return;
+      shown=key;
+      const list=el('chatList'),bottom=list.scrollHeight-list.scrollTop-list.clientHeight<40;
+      list.replaceChildren(...rows.map(r=>{
+        const p=document.createElement('p'),b=document.createElement('b'),time=document.createElement('small');
+        b.textContent=r.nick+': ';
+        time.textContent=' '+new Date(r.created_at).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+        p.append(b,r.tresc,time);return p;
+      }));
+      if(!rows.length)list.textContent='Napisz pierwszą wiadomość.';
+      if(bottom)list.scrollTop=list.scrollHeight;
+    }catch(e){el('chatList').textContent='Czat jest niedostępny.';shown='';console.warn(e)}
+  }
+  async function status(){
+    try{
+      const on=(await api('ustawienia?select=czat&id=eq.1'))[0]?.czat!==false;
+      el('chatForm').hidden=!on;
+      el('chatMsg').textContent=on?'':'Czat został wyłączony przez organizatora.';
+    }catch(e){}
+  }
+  el('chatForm').onsubmit=async e=>{
+    e.preventDefault();
+    const nick=(account().nick?.()||el('chatNick').value).trim(),tresc=el('chatText').value.trim(),button=e.target.querySelector('button');
+    if(nick.length<2||!tresc)return;
+    button.disabled=true;
+    try{
+      await api('czat',{method:'POST',body:JSON.stringify({turniej:room,nick,tresc})});
+      el('chatText').value='';el('chatMsg').textContent='';
+      try{localStorage.setItem('chatNick',nick)}catch(err){}
+      await load();el('chatList').scrollTop=el('chatList').scrollHeight;
+    }catch(err){
+      el('chatMsg').textContent=/check constraint/.test(err.message)?'Nie wysłano. Linki i nicki typu „admin” są niedozwolone.':'Nie wysłano: '+err.message;
+    }
+    setTimeout(()=>button.disabled=false,3000);
+  };
+  const tick=()=>{if(box.open&&!document.hidden)load()};
+  status();load();setInterval(tick,5000);setInterval(status,60000);
+  box.ontoggle=tick;
+})();
