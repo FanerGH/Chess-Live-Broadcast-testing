@@ -16,3 +16,5 @@ Dodać możliwość wstawiania ogłoszeń na stronie głównej i aktualności
 Dodać możliwość wstawiania artykułów (aktualności)
 
 Kiedy nie ma rundy aktywnej, pobierz informacje kiedy jest będzie następna runda, jeśli jest to za więcej jak 2 godziny podaj na stronie głównej że turniej nie "trwa" tylko "jutro"
+
+Kiedy turniej się zakończy w panelu administratora daj wykrzyknik (żeby usunąć) i usuń turniej po 24h od zakończenia (automatycznie). Dodaj opcję (w panelu administratora) aby przenieść turniej do archiwum (oddzielna strona internetowa) i nie usuwać go automatycznie
