@@ -36,7 +36,7 @@ body.one #single{display:block} body.one main,body.one #tools,body.one #setup{di
 #single button{margin:8px 4px 0 0;background:#21262d} #big .sq{cursor:pointer}
 .sq.sel{background:#7fb069}
 #moves{margin:10px 0;line-height:2} #moves span{cursor:pointer;padding:2px 4px;border-radius:4px} #moves span.on{background:#1f6feb}
-.cams{display:flex;gap:4px}.cams .cam{flex:1}.cam:empty{display:none}
+.cam:empty{display:none}
 .cam iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000}
 #single details{margin-top:10px}#single details input{max-width:100%;margin-top:6px}
 #boardbox{position:relative}#arrows{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
@@ -76,6 +76,7 @@ body:not(.obs) #float :is(#floatX){background:#444;border:0}
 .site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer .links{display:flex;justify-content:flex-end;align-items:flex-start;flex-wrap:wrap;gap:6px 36px}.site-footer .links>a{margin-top:14px}
 .site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
 .site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
 .site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
@@ -89,12 +90,12 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 #boardrow{display:flex;gap:6px;align-items:stretch}#boardbox{flex:1;min-width:0}
 #bar{flex:none;width:22px;display:flex;flex-direction:column-reverse;background:#333;border:2px solid #17251f;border-radius:5px;overflow:hidden}
 #bar div{width:100%;height:50%;background:#fff;transition:height .3s}#bar.flip{flex-direction:column}
-#topRow,#bottom,#nav,#camTop,#camBottom{margin-left:28px}
+#topRow,#bottom,#nav{margin-left:28px}
 #topRow{display:flex;align-items:center;gap:6px}#top{flex:1;min-width:0}
 #single #sound{margin:0;padding:4px 8px;line-height:0}#sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#single #nav button{margin:6px 0 0;padding:8px 11px}#single #nav #pgnOne{margin-left:auto}
 @media (hover:hover) and (pointer:fine){#single #arrowBtn{display:none}}
-#single.nobar #bar{display:none}#single.nobar :is(#topRow,#bottom,#nav,#camTop,#camBottom){margin-left:0}
+#single.nobar #bar{display:none}#single.nobar :is(#topRow,#bottom,#nav){margin-left:0}
 /* oceny ruchów */
 .sq{position:relative}.badge{position:absolute;top:1px;right:1px;min-width:42cqw;height:42cqw;padding:0 3cqw;border-radius:99px;display:flex;align-items:center;justify-content:center;font:700 26cqw/1 system-ui,sans-serif;font-style:normal;color:#fff;box-shadow:0 1px 3px #0008;z-index:1}
 .g1{--g:#0f9d9a}.g2{--g:#d9362b}.badge{background:var(--g)}
@@ -102,15 +103,28 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 #obsOne,#obsTable{font-size:13px}
 /* nakładka OBS w stylu strony, na przezroczystym tle */
 body.obs{color:#17251f;padding:8px;max-width:max(280px,min(640px,calc(100vh - 170px)))}
-body.obs header{display:block;background:#3576bd;color:#fff;border-radius:16px;padding:10px 16px;margin-bottom:8px}
-body.obs header h1{font:700 22px/1.25 Georgia,serif;margin:0}
+body.obs header{display:none}
+/* sterowanie nakładką: widać je tylko po ruszeniu myszą (w OBS przez „Interakcja”) */
+#obsNav{position:fixed;left:8px;right:8px;bottom:8px;z-index:20;display:flex;gap:6px;flex-wrap:wrap;padding:8px;border-radius:12px;background:#111d;opacity:0;pointer-events:none;transition:opacity .3s}
+#obsNav.on{opacity:1;pointer-events:auto}#obsNav select{flex:1 1 140px;min-width:0;padding:8px;border-radius:8px}#obsNav button{margin:0;padding:8px 14px;background:#3576bd;color:#fff;border:0}
 body.obs main{display:block}body.obs #boards{max-width:none}
 body.obs .game,body.obs #table{background:#fffdf8;border:1px solid #e3dbc9;border-radius:16px}
 body.obs #table{padding:4px 14px 10px}body.obs #table h2{font:700 20px Georgia,serif}body.obs td{border-color:#e3dbc9}body.obs a{color:inherit;text-decoration:none}
 body.obs #tools,body.obs #home{display:none}
 body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{display:none}
+/* komentarz: przypięty z lewej albo latające okienko */
+#floatBar{display:flex;align-items:center;gap:8px}#single button#floatMode,#floatMode{margin:0;padding:2px 9px;font-size:16px;line-height:1.3}
+#float.docked{position:static;width:auto;z-index:1;left:auto!important;right:auto;margin-bottom:12px}
+#float.docked #floatBar{cursor:default}#float.docked #floatSize{display:none}
+@media (max-width:1099px){#float.docked{max-width:640px;margin-left:auto;margin-right:auto}}
+@media (min-width:1100px){
+  #stage:has(>#float.docked:not([hidden])){display:grid;grid-template-columns:clamp(260px,24vw,440px) minmax(0,1fr);gap:16px;align-items:start}
+  #float.docked{position:sticky;top:12px;margin:0}
+  #stage:has(>#float.docked:not([hidden])) main{flex-wrap:wrap!important}
+}
+#big.arrowing{touch-action:none}
 </style>
-<script src="motyw.js?v=2"></script>
+<script src="motyw.js?v=3"></script>
 </head>
 <body>
 <header><a id="home" href="index.html">← Wszystkie turnieje</a>
@@ -120,6 +134,12 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
   <button>Pokaż transmisję</button>
   <p>Parametry dla OBS: dopisz do adresu <code>&amp;obs=partia</code> lub <code>&amp;obs=tabela</code>.</p>
 </form>
+<div id="stage">
+<div id="float" class="docked" hidden>
+  <div id="floatBar"><button id="floatMode" type="button"></button><span>Komentarz</span></div><button id="floatX" type="button" aria-label="Wyłącz okno">✕</button>
+  <div id="tv" class="cam"></div><div id="floatSize" title="Zmień rozmiar">◢</div>
+</div>
+<div id="content">
 <div id="tools">
   <select id="round" aria-label="Runda" hidden></select>
   <button id="pgnAll" type="button">Pobierz PGN wszystkich partii</button>
@@ -137,43 +157,39 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
 <div id="status"></div>
 <div id="single">
   <button id="back" type="button">← Wszystkie partie</button>
-  <div id="camTop" class="cam"></div>
   <div id="topRow"><div id="top"></div><button id="sound" type="button"></button></div>
   <div id="boardrow"><div id="bar" title="Kto stoi lepiej"><div></div></div><div id="boardbox"><div id="big" class="board"></div><svg id="arrows" viewBox="0 0 8 8" aria-hidden="true"></svg></div></div>
   <div id="bottom"></div>
   <div id="nav"><button id="first" type="button" aria-label="Początek">⏮</button><button id="prev" type="button" aria-label="Poprzedni ruch">◀</button><button id="next" type="button" aria-label="Następny ruch">▶</button><button id="end" type="button" aria-label="Ostatni ruch">⏭</button><button id="flip" type="button">Obróć</button><button id="arrowBtn" type="button">Strzałki</button><button id="arrowClear" type="button">Wyczyść</button><button id="pgnOne" type="button">Pobierz PGN</button></div>
-  <div id="camBottom" class="cam"></div>
   <p id="grade"></p>
   <p id="opening"></p>
   <svg id="graph" viewBox="0 0 300 80" preserveAspectRatio="none" aria-label="Wykres oceny"></svg>
   <small id="progress"></small>
   <p id="eval"></p><ol id="lines"></ol>
-  <details><summary>Kamery zawodników</summary><input id="cam-white" type="url" aria-label="Link do kamery białych"><input id="cam-black" type="url" aria-label="Link do kamery czarnych"></details>
   <button id="obsOne" type="button">Kopiuj link nakładki OBS dla tej partii</button>
   <div id="moves"></div>
   <a id="lichess" target="_blank" rel="noopener">Otwórz tę pozycję w analizie Lichess</a>
 </div>
 <div id="comm"><input id="commentary" type="url" placeholder="Komentarz na żywo: wklej link z YouTube" aria-label="Link do transmisji z komentarzem"><button id="floatShow" type="button" hidden>Pokaż okno z komentarzem</button></div>
-<div id="float" hidden>
-  <div id="floatBar">⠿ Komentarz</div><button id="floatX" type="button" aria-label="Wyłącz okno">✕</button>
-  <div id="tv" class="cam"></div><div id="floatSize" title="Zmień rozmiar">◢</div>
-</div>
 <main><section id="boards"></section><section id="table"></section></main>
 <details id="pairings" hidden><summary>Kojarzenia i wyniki</summary><table id="pairs"></table></details>
+</div>
+</div>
 <footer class="site-footer">
   <div class="cols">
     <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
     <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <div class="links"><a href="obs.html">Jak dodać nakładkę do OBS</a>
     <nav aria-label="Linki w stopce">
       <a href="#">Strona 1</a>
       <a href="#">Strona 2</a>
       <a href="#">Strona 3</a>
       <a href="#">Strona 4</a>
       <a href="#">Strona 5</a>
-    </nav>
+    </nav></div>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
 </footer>
 <script>
 /* --- odtwarzanie pozycji z notacji SAN --- */
@@ -627,9 +643,9 @@ function pump(){
 /* ekran */
 const playerName=p=>{const n=p.user?.name||'Anonim',id=profile(n).fide;return id?`<a href="https://ratings.fide.com/profile/${+id}" target="_blank" rel="noopener">${esc(n)}</a>`:esc(n)};
 const shown=()=>view.side.length?view.side.at(-1):view.line[view.ply];
+let drawnBoard='';
 function draw(){
   const pos=shown(),g=view.game;
-  drawCams();
   const bar=side=>`<div class="row"><span>${esc(g.players[side].user?.title||'')} ${playerName(g.players[side])} <small>${esc(g.players[side].rating)}</small></span><b ${clockAttr(g,side)}>${row(g,side).match(/<b [^>]*>(.*?)<\/b>/)[1]}</b></div>`;
   const grade=!view.side.length&&view.ply?mark(view.ply):'';
   const badge=i=>grade&&pos.last[1]===i?`<i class="badge ${GRADES[grade][0]}" title="${GRADES[grade][1]}">${grade}</i>`:'';
@@ -639,7 +655,8 @@ function draw(){
   if(view.flip)cells.reverse();
   $('bar').classList.toggle('flip',view.flip);
   $('top').innerHTML=bar(view.flip?'white':'black');$('bottom').innerHTML=bar(view.flip?'black':'white');
-  $('big').innerHTML=cells.join('');
+  const boardHtml=cells.join('');
+  if(boardHtml!==drawnBoard)$('big').innerHTML=drawnBoard=boardHtml;
   if(view.flip)$('big').dataset.flip=1;else delete $('big').dataset.flip;
   $('moves').innerHTML=view.line.slice(1).map((p,i)=>{const m=mark(i+1);return `<span data-ply="${i+1}" title="${m?GRADES[m][1]:''}" class="${!view.side.length&&view.ply===i+1?'on':''} ${m?GRADES[m][0]:''}">${p.white?'':(p.full)+'. '}${esc(p.san)}${m}</span>`}).join(' ')+(view.side.length?`<p>Twój wariant: ${view.side.map(p=>esc(p.san)).join(', ')}</p>`:'');
   const fen=toFen(pos);
@@ -679,7 +696,7 @@ function openView(){
   if(obs)return;
   const id=viewId(),g=id&&games.get(id);
   document.body.classList.toggle('one',!!g);
-  if(!g){setCam($('camTop'));setCam($('camBottom'));view=null;wanted='';if(sf&&busy)sf.postMessage('stop');return}
+  if(!g){view=null;wanted='';if(sf&&busy)sf.postMessage('stop');return}
   view={id,game:g,line:[fromFen(START+' w KQkq - 0 1')],ply:0,side:[],from:null,flip:false,key:null};
   try{engine()}catch(e){$('eval').textContent='Ta przeglądarka nie uruchomiła Stockfisha. Użyj analizy na Lichess.'}
   wanted='';arrows=[];arrowFrom=null;refreshView();scrollTo(0,0);
@@ -695,7 +712,7 @@ function setupView(){
   $('big').onclick=e=>{
     const c=e.target.closest('[data-sq]');if(!c||!view)return;
     const i=+c.dataset.sq;
-    if(arrowMode){if(arrowFrom===null)arrowFrom=i;else{addArrow(arrowFrom,i);arrowFrom=null;drawArrows()}return}
+    if(arrowMode||e.shiftKey)return;
     const pos=shown(),next=view.from===null?null:userMove(pos,view.from,i);
     if(next){view.side.push(next);view.from=null;arrows=[];click()}else view.from=pos.b[i]&&isWhite(pos.b[i])===pos.white?i:null;
     draw();
@@ -703,12 +720,11 @@ function setupView(){
   addEventListener('keydown',e=>{if(!view||e.target.matches('input,select'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
 }
 
-/* --- kamery zawodników --- */
-/* Aby kamery widzieli wszyscy (także w OBS), wpisz je tutaj: 'Nazwa dokładnie jak na liście':'link' */
-const CAMERAS={};
-let localCams={};
+/* --- komentarz wideo --- */
+/* kolejność: link wpisany teraz, link organizatora z panelu, zapamiętany wcześniej przez widza */
+let localCams={},typedLink='',adminLink='';
 try{localCams=JSON.parse(localStorage.getItem('cams'))||{}}catch(e){}
-const camLink=n=>localCams[n]??CAMERAS[n]??'';
+const commentaryLink=()=>typedLink||adminLink||localCams.__komentarz||'';
 function embedUrl(link){
   let u;try{u=new URL(link.trim())}catch(e){return ''}
   if(u.protocol!=='https:')return '';
@@ -719,18 +735,18 @@ function embedUrl(link){
   return u.href;
 }
 /* podmienia ramkę tylko po zmianie linku, żeby obraz nie przeładowywał się co kilka sekund */
-function setCam(box,n){
-  const src=n?embedUrl(camLink(n)):'';
+function setCam(box,link){
+  const src=link?embedUrl(link):'';
   if((box.dataset.src||'')===src)return;
   box.dataset.src=src;box.textContent='';
   if(!src)return;
   if(location.protocol==='file:'&&src.startsWith('https://www.youtube.com/embed/')){
-    const a=document.createElement('a');a.className='nofile';a.target='_blank';a.rel='noopener';a.href=camLink(n);
+    const a=document.createElement('a');a.className='nofile';a.target='_blank';a.rel='noopener';a.href=link;
     a.textContent='YouTube nie działa w pliku z dysku (błąd 153). Wrzuć stronę na hosting albo dotknij tu, aby otworzyć film.';
     box.append(a);return;
   }
   const f=document.createElement('iframe');
-  f.src=src;f.title='Kamera: '+n;f.allow='autoplay; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
+  f.src=src;f.title='Komentarz';f.allow='autoplay; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
   box.append(f);
 }
 /* aktualizuje karty w miejscu; kolejność ustawia CSS, bo przenoszenie ramki ją przeładowuje */
@@ -739,34 +755,13 @@ function syncBoards(list,html){
   box.querySelectorAll(':scope>p').forEach(e=>e.remove());
   list.forEach((g,i)=>{
     let el=old.get(g.id);old.delete(g.id);
-    if(!el){el=document.createElement('div');el.dataset.card=g.id;el.innerHTML='<div class="cams"><div class="cam"></div><div class="cam"></div></div><div class="body"></div>';box.append(el)}
+    if(!el){el=document.createElement('div');el.dataset.card=g.id;el.innerHTML='<div class="body"></div>';box.append(el)}
     el.style.order=i;
     el.querySelector('.body').innerHTML=html(g);
-    const cams=el.querySelectorAll('.cam');
-    setCam(cams[0],g.players.black.user?.name);setCam(cams[1],g.players.white.user?.name);
   });
   old.forEach(e=>e.remove());
   if(!list.length)box.insertAdjacentHTML('beforeend','<p>Brak pasujących partii.</p>');
 }
-function drawCams(){
-  const g=view.game,sides=view.flip?['white','black']:['black','white'];
-  setCam($('camTop'),g.players[sides[0]].user?.name);setCam($('camBottom'),g.players[sides[1]].user?.name);
-  for(const side of ['white','black']){
-    const input=$('cam-'+side),n=g.players[side].user?.name||'';
-    if(input.dataset.player!==n){input.dataset.player=n;input.value=camLink(n);input.placeholder='Kamera: '+n}
-  }
-}
-function setupCams(){
-  for(const side of ['white','black'])$('cam-'+side).onchange=e=>{
-    const n=e.target.dataset.player,v=e.target.value.trim();
-    if(!n)return;
-    if(v&&!embedUrl(v)){e.target.value='';e.target.placeholder='Potrzebny link https://';return}
-    localCams[n]=v;
-    try{localStorage.setItem('cams',JSON.stringify(localCams))}catch(err){}
-    drawCams();render();
-  };
-}
-
 /* --- debiuty --- */
 const OPENINGS=`e4|Debiut pionka królewskiego
 e4 e5|Debiut otwarty
@@ -843,7 +838,7 @@ function drawEval(){
 }
 
 /* --- strzałki --- */
-let arrows=[],arrowMode=false,arrowFrom=null;
+let arrows=[],arrowMode=false,arrowFrom=null,dragFrom=null,preview=null;
 function drawArrows(){
   const at=i=>{const j=view.flip?63-i:i;return [(j&7)+.5,(j>>3)+.5]};
   const head=(id,color)=>`<marker id="${id}" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="${color}"/></marker>`;
@@ -852,7 +847,10 @@ function drawArrows(){
   const engineMoves=current===toFen(shown())?pvs.filter(Boolean).slice(0,ustawienia.get('strzalki')).map(p=>[sq(p.moves[0].slice(0,2)),sq(p.moves[0].slice(2,4))]):[];
   $('arrows').innerHTML='<defs>'+head('head','#15a34a')+head('headBest','#1d6fe0')+'</defs>'
     +engineMoves.map((m,i)=>line(m,'#1d6fe0','headBest',[.18,.1,.07][i],[.85,.55,.4][i])).reverse().join('')
-    +arrows.map(m=>line(m,'#15a34a','head',.17,.85)).join('');
+    +arrows.map(m=>line(m,'#15a34a','head',.17,.85)).join('')
+    +(preview?line(preview,'#15a34a','head',.17,.5):'')
+    +(arrowFrom===null?'':`<circle cx="${at(arrowFrom)[0]}" cy="${at(arrowFrom)[1]}" r=".42" fill="none" stroke="#15a34a" stroke-width=".09"/>`);
+  $('big').classList.toggle('arrowing',arrowMode);
   $('arrowBtn').classList.toggle('on',arrowMode);
 }
 function addArrow(from,to){
@@ -929,9 +927,25 @@ function tick(){
 
 /* pływające okno: stoi w miejscu przy przewijaniu, można je przesuwać i skalować */
 function showFloat(on){
-  const link=camLink('__komentarz');
-  $('float').hidden=!on;$('floatShow').hidden=on||!link;
-  setCam($('tv'),on?'__komentarz':'');
+  const link=commentaryLink();
+  $('float').hidden=!on||!link;$('floatShow').hidden=on||!link;
+  setCam($('tv'),on?link:'');
+}
+const floating=()=>!$('float').classList.contains('docked');
+function setMode(float){
+  const el=$('float'),b=$('floatMode');
+  el.classList.toggle('docked',!float);el.removeAttribute('style');
+  b.textContent=float?'⇤':'⧉';b.title=b.ariaLabel=float?'Przypnij z lewej strony':'Zamień na latające okienko';
+}
+async function loadAdminCommentary(){
+  const link=params.get('t');
+  if(obs||!link||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
+  try{
+    const r=await fetch(CONFIG.url.replace(/\/$/,'')+'/rest/v1/turnieje?select=*&link=eq.'+encodeURIComponent(link),{headers:{apikey:CONFIG.key}});
+    if(!r.ok)return;
+    const found=(await r.json()).find(t=>t.komentarz&&embedUrl(t.komentarz));
+    if(found){adminLink=found.komentarz;showFloat(true)}
+  }catch(e){console.warn(e)}
 }
 function placeFloat(x,y,w){
   const el=$('float'),vw=document.documentElement.clientWidth;
@@ -944,15 +958,19 @@ function placeFloat(x,y,w){
 function setupFloat(){
   const el=$('float');
   const drag=(handle,resize)=>handle.onpointerdown=e=>{
+    if(!floating())return;
     e.preventDefault();handle.setPointerCapture(e.pointerId);
     const r=el.getBoundingClientRect(),sx=e.clientX,sy=e.clientY;
     handle.onpointermove=m=>resize?placeFloat(r.left,r.top,r.width+Math.max(m.clientX-sx,(m.clientY-sy)*16/9)):placeFloat(r.left+m.clientX-sx,r.top+m.clientY-sy,r.width);
     handle.onpointerup=handle.onpointercancel=()=>{handle.onpointermove=null};
   };
   drag($('floatBar'),false);drag($('floatSize'),true);
+  setMode(ustawienia.get('okno')==='latajace');
+  $('floatMode').onpointerdown=e=>e.stopPropagation();
+  $('floatMode').onclick=()=>{const next=!floating();setMode(next);ustawienia.set('okno',next?'latajace':'przypiete')};
   $('floatX').onclick=()=>showFloat(false);
   $('floatShow').onclick=()=>showFloat(true);
-  addEventListener('resize',()=>{if(!el.hidden&&el.style.left){const r=el.getBoundingClientRect();placeFloat(r.left,r.top,r.width)}});
+  addEventListener('resize',()=>{if(floating()&&!el.hidden&&el.style.left){const r=el.getBoundingClientRect();placeFloat(r.left,r.top,r.width)}});
 }
 
 function setupExtra(){
@@ -983,16 +1001,40 @@ function setupExtra(){
   $('commentary').onchange=e=>{
     const v=e.target.value.trim(),ok=embedUrl(v);
     if(v&&!ok){e.target.value='';e.target.placeholder='Potrzebny link https://';return}
-    localCams.__komentarz=v;try{localStorage.setItem('cams',JSON.stringify(localCams))}catch(err){}
-    showFloat(!!v);
+    typedLink=v;localCams.__komentarz=v;try{localStorage.setItem('cams',JSON.stringify(localCams))}catch(err){}
+    showFloat(true);
   };
-  if(!obs){$('commentary').value=camLink('__komentarz');if(camLink('__komentarz'))showFloat(true);setupFloat()}
-  /* na komputerze: strzałka przez przeciągnięcie prawym przyciskiem */
-  const square=e=>{const c=e.target.closest('[data-sq]');return c?+c.dataset.sq:null};
-  let drag=null;
-  $('big').oncontextmenu=e=>e.preventDefault();
-  $('big').onmousedown=e=>{if(e.button===2)drag=square(e)};
-  $('big').onmouseup=e=>{if(e.button===2&&drag!==null&&square(e)!==null){addArrow(drag,square(e));drawArrows()}drag=null};
+  if(!obs){$('commentary').value=localCams.__komentarz||'';setupFloat();showFloat(true);addEventListener('DOMContentLoaded',loadAdminCommentary)}
+  /* strzałki: prawy przycisk (albo Shift i lewy), na telefonie po włączeniu przycisku „Strzałki” */
+  const big=$('big');
+  /* pole liczone z położenia, bo plansza może się przerysować w trakcie przeciągania */
+  const square=e=>{
+    const r=big.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);
+    if(x<0||x>7||y<0||y>7)return null;
+    return view.flip?63-(y*8+x):y*8+x;
+  };
+  const stop=()=>{dragFrom=null;preview=null;if(view)drawArrows()};
+  big.oncontextmenu=e=>e.preventDefault();
+  big.onpointerdown=e=>{
+    if(!view||!(e.button===2||e.button===0&&(e.shiftKey||arrowMode)))return;
+    e.preventDefault();dragFrom=square(e);big.setPointerCapture(e.pointerId);
+  };
+  big.onpointermove=e=>{
+    if(dragFrom===null)return;
+    const to=square(e);
+    preview=to===null||to===dragFrom?null:[dragFrom,to];drawArrows();
+  };
+  big.onpointerup=e=>{
+    if(dragFrom===null)return;
+    const to=square(e);
+    if(to!==null&&to!==dragFrom){addArrow(dragFrom,to);arrowFrom=null}
+    else if(to!==null&&arrowMode){
+      /* dwa dotknięcia: skąd i dokąd */
+      if(arrowFrom===null)arrowFrom=to;else{addArrow(arrowFrom,to);arrowFrom=null}
+    }
+    stop();
+  };
+  big.onpointercancel=stop;
 }
 
 /* --- widok --- */
@@ -1022,10 +1064,63 @@ function render(){
   const first=g=>gameNames(g).filter(n=>n&&matches(n)).map(sortName).sort((a,b)=>a.localeCompare(b,'pl'))[0]||'';
   const by={auto:(a,b)=>rating(b)-rating(a),board:(a,b)=>nr(a)-nr(b),place:(a,b)=>Math.min(...gameNames(a).map(place))-Math.min(...gameNames(b).map(place)),rating:(a,b)=>top(b)-top(a),name:(a,b)=>first(a).localeCompare(first(b),'pl')}[mode];
   let list=[...games.values()].filter(g=>obs||gameNames(g).some(matches)).sort((a,b)=>live(b)-live(a)||by(a,b)||(b.lastMoveAt||0)-(a.lastMoveAt||0));
-  const pick=params.get('partia')||hashParam('p');
-  if(obs==='partia')list=pick?list.filter(g=>g.id===pick):list.slice(0,1);
+  if(obs==='partia')list=obsGame(list);
   if(obs!=='tabela')syncBoards(list.slice(0,150),g=>boards.has(g.id)&&!obs?`<small>Szachownica ${boards.get(g.id)}</small>${card(g)}`:card(g));
   renderTable(boards);renderPairings();
+  if(obs)fillObsNav(boards);
+}
+
+/* --- sterowanie nakładką OBS --- */
+const OBS_KEY='obs:'+location.search;
+let obsChoice={};
+try{obsChoice=JSON.parse(localStorage.getItem(OBS_KEY))||{}}catch(e){}
+const obsSave=()=>{try{localStorage.setItem(OBS_KEY,JSON.stringify(obsChoice))}catch(e){}};
+let obsGames=[];
+function obsGame(list){
+  const wanted=obsChoice.id||params.get('partia')||hashParam('p');
+  let g=list.find(x=>x.id===wanted);
+  /* po zmianie rundy zostajemy na tej samej szachownicy */
+  if(!g&&obsChoice.board)g=list.find(x=>x.board===obsChoice.board);
+  if(!g&&!wanted)g=list[0];
+  if(!g&&chosenRound)g=list[0];
+  return g?[g]:[];
+}
+function fillObsNav(boards){
+  const nav=$('obsNav');
+  if(!nav)return;
+  const round=nav.querySelector('[data-round]'),game=nav.querySelector('[data-game]');
+  round.hidden=$('round').hidden;
+  if(round.innerHTML!==$('round').innerHTML)round.innerHTML=$('round').innerHTML;
+  round.value=chosenRound;
+  if(!game)return;
+  obsGames=[...games.values()].sort((a,b)=>(boards.get(a.id)??1e9)-(boards.get(b.id)??1e9));
+  const html=obsGames.map(g=>`<option value="${esc(g.id)}">${esc(boards.get(g.id)??'–')}. ${esc(g.players.white.user?.name||'Anonim')} – ${esc(g.players.black.user?.name||'Anonim')}</option>`).join('');
+  if(game.dataset.html!==html){game.innerHTML=html;game.dataset.html=html}
+  game.value=document.querySelector('#boards [data-id]')?.dataset.id||'';
+}
+function showObsGame(id){
+  const g=games.get(id);
+  if(!g)return;
+  obsChoice={...obsChoice,id,board:g.board};obsSave();render();
+}
+function setupObsNav(){
+  const nav=Object.assign(document.createElement('div'),{id:'obsNav'});
+  nav.innerHTML=(obs==='partia'?'<button type="button" data-step="-1" aria-label="Poprzednia partia">◀</button><select data-game aria-label="Partia"></select><button type="button" data-step="1" aria-label="Następna partia">▶</button>':'')+'<select data-round aria-label="Runda" hidden></select>';
+  document.body.append(nav);
+  const step=n=>{
+    const i=obsGames.findIndex(g=>g.id===document.querySelector('#boards [data-id]')?.dataset.id);
+    if(obsGames.length)showObsGame(obsGames[(i+n+obsGames.length)%obsGames.length].id);
+  };
+  const changeRound=v=>{
+    const now=games.get(document.querySelector('#boards [data-id]')?.dataset.id);
+    if(now?.board)obsChoice.board=now.board;
+    obsChoice.round=v;delete obsChoice.id;obsSave();$('round').value=v;$('round').dispatchEvent(new Event('change'))};
+  nav.onclick=e=>{const n=+e.target.dataset.step;if(n)step(n)};
+  nav.onchange=e=>e.target.dataset.round!==undefined?changeRound(e.target.value):showObsGame(e.target.value);
+  let timer=0;
+  const show=()=>{nav.classList.add('on');clearTimeout(timer);timer=setTimeout(()=>nav.classList.remove('on'),4000)};
+  ['mousemove','mousedown','keydown','touchstart'].forEach(t=>addEventListener(t,show));
+  if(obs==='partia')addEventListener('keydown',e=>{if(e.target.matches('select'))return;if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
 }
 let run=0;
 async function loop(){
@@ -1048,10 +1143,12 @@ async function loop(){
 function start(src){
   unfollow();games.clear();players=[];profiles.clear();$('section').hidden=true;$('round').hidden=true;chosenRound='';$('boards').innerHTML='';$('table').innerHTML='';tour=null;relay=null;fixed=[];lastRound=0;standings=0;
   if(src.type==='broadcast'){relay=src;roundId=src.round}else if(src.id)tour=src;else fixed=src.ids;
-  $('status').textContent='Ładuję…';loop();
+  $('status').textContent='Ładuję…';
+  if(obs&&relay&&obsChoice.round)chosenRound=roundId=obsChoice.round;
+  loop();
 }
 if(typeof document!=='undefined'){
-  setupView();setupCams();setupExtra();
+  setupView();setupExtra();
   ['q','country','sort'].forEach(id=>$(id).addEventListener('input',render));
   $('setup').onsubmit=e=>{e.preventDefault();const s=parseSource($('src').value);
     if(!s){$('status').textContent='Nie rozpoznaję linku. Obsługuję tylko adresy z lichess.org.';return}
@@ -1060,13 +1157,13 @@ if(typeof document!=='undefined'){
   $('section').onchange=()=>{unfollow();relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
   $('round').onchange=()=>{unfollow();chosenRound=$('round').value;if(!chosenRound&&!relay.tourId)chosenRound=relay.round;lastRound=0;if(relay.round){roundId=chosenRound||relay.round}games.clear();$('boards').innerHTML='<p>Ładuję…</p>';loop()};
   $('boards').onclick=e=>{const c=e.target.closest('[data-id]');if(c&&!obs)location.hash='p='+c.dataset.id};
-  if(obs){document.body.classList.add('obs',obs);}
+  if(obs){document.body.classList.add('obs',obs);setupObsNav();}
   const src=parseSource(params.get('t')||params.get('gry')||'');
   if(src)start(src);else $('status').textContent='Nie wybrano turnieju. Wróć na stronę główną i kliknij turniej.';
 }
 </script>
 <script src="config.js"></script>
 <script src="stopka.js?v=2"></script>
-<script src="czat.js?v=5"></script>
+<script src="czat.js?v=6"></script>
 </body>
 </html>
