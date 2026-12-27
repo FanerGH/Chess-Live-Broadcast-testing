@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <rect width="512" height="512" rx="112" fill="#1d3f66"/>
+  <!-- kamera -->
+  <rect x="48" y="112" width="328" height="288" rx="52" fill="#fffdf8"/>
+  <path d="M394 224 L450 188 Q470 176 470 200 V312 Q470 336 450 324 L394 288 Z" fill="#fffdf8"/>
+  <circle cx="96" cy="160" r="18" fill="#e0453a"/>
+  <!-- pionek w kamerze -->
+  <path fill="#d9a441" d="M134 368 V350 Q134 336 150 336 H158 C182 310 192 282 192 244 H170 V220 H184 C160 196 164 162 190 147 C202 140 222 140 234 147 C260 162 264 196 240 220 H254 V244 H232 C232 282 242 310 266 336 H274 Q290 336 290 350 V368 Z"/>
+</svg>

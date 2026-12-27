@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Panel organizatora</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#f4efe4;color:#17251f;font:16px/1.45 system-ui,sans-serif}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{background:#3576bd;color:#fff;padding:24px 0 56px;position:relative;overflow:hidden}
+header::after{content:"";position:absolute;right:-40px;top:-30px;width:220px;height:220px;transform:rotate(12deg);opacity:.14;pointer-events:none;background:repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/55px 55px}
+header .wrap{position:relative;z-index:1}header a{color:#fff}
+h1{font:700 clamp(28px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 0}
+h2{font:700 21px Georgia,serif;margin:0 0 12px}
+main{margin-top:-32px!important;position:relative;z-index:2}
+form#login,form#add,.box{background:#fffdf8;border:1px solid #e3dbc9;border-radius:16px;padding:20px;margin-bottom:16px;box-shadow:0 8px 24px #17251f14}
+input,button{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc9;background:#fff;color:#17251f}
+form input:not([type=checkbox]){display:block;width:100%;margin:0 0 10px}
+button{cursor:pointer;background:#3576bd;border-color:#3576bd;color:#fff}
+button[data-del]{background:transparent;border-color:#c9483b;color:#a8352a}
+button[data-star]{background:#d9a441;border-color:#d9a441;color:#17251f}
+#logout{display:block;margin:0 0 12px auto;background:#17251f;border-color:#17251f}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e3dbc9}
+.row span:first-child{min-width:0;overflow-wrap:anywhere}.row{flex-wrap:wrap}.row span+span{flex:none;margin-left:auto}
+textarea{display:block;width:100%;margin:0 0 10px;font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc9;background:#fff;color:#17251f;resize:vertical}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600}
+#logoView{display:block;width:96px;height:96px;object-fit:contain;margin:10px 0;background:#3576bd;border-radius:12px}
+#settings .pair{display:flex;gap:8px}#settings .pair input{min-width:0}
+h3{font-size:14px;margin:14px 0 4px;color:#66726b}button:disabled{opacity:.35;cursor:default}
+#msg{background:#fff4d6;border-radius:10px;padding:10px 14px}#msg:empty{display:none}
+.site-footer{margin:40px 0 0;padding:32px max(20px,calc(50vw - 500px)) 20px;background:#111;color:#ddd;font:14px/1.6 system-ui,sans-serif;text-align:left}
+.site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
+.site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
+.site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
+body{overflow-x:clip}body.obs .site-footer{display:none}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html">← Strona główna</a><h1>Panel organizatora</h1></div></header>
+<main class="wrap">
+<p id="msg"></p>
+<form id="login">
+  <h2>Zaloguj się</h2>
+  <input id="email" type="email" placeholder="E-mail" autocomplete="username" required>
+  <input id="pass" type="password" placeholder="Hasło" autocomplete="current-password" required>
+  <button>Zaloguj</button>
+</form>
+<div id="panel" hidden>
+  <button id="logout" type="button">Wyloguj</button>
+  <form id="add">
+    <h2>Dodaj turniej</h2>
+    <input id="name" placeholder="Nazwa turnieju (puste: z Lichess)" maxlength="150">
+    <input id="link" type="url" placeholder="https://lichess.org/..." required>
+    <textarea id="desc" rows="4" maxlength="2000" placeholder="Opis (puste: z Lichess)" aria-label="Opis"></textarea>
+    <input id="place" placeholder="Miejsce (puste: z Lichess)" maxlength="150">
+    <label><input id="pop" type="checkbox" checked> Pokaż w „Popularne”</label>
+    <details><summary>Zaawansowane</summary>
+      <p>Planowanie. Puste daty program spróbuje pobrać z Lichess.</p>
+      <label>Początek<input id="from" type="datetime-local"></label>
+      <label>Koniec<input id="to" type="datetime-local"></label>
+    </details>
+    <button id="save">Dodaj</button> <button id="cancel" type="button" hidden>Anuluj edycję</button>
+  </form>
+  <section class="box"><h2>Twoje turnieje</h2><div id="mine"></div></section>
+  <section class="box"><h2>Teraz popularne na Lichess</h2><div id="top"></div></section>
+  <details class="box" id="look"><summary>Wygląd strony: logo, stopka, autor</summary>
+    <form id="settings">
+      <label>Logo (najlepiej kwadratowe)<input id="logoFile" type="file" accept="image/*"></label>
+      <img id="logoView" alt="Podgląd logo" hidden><button id="logoDel" type="button" hidden>Usuń logo</button>
+      <input id="brand" placeholder="Nazwa w stopce" maxlength="80" aria-label="Nazwa w stopce">
+      <input id="author" placeholder="Autor" maxlength="80" aria-label="Autor">
+      <input id="copyright" placeholder="Tekst praw autorskich" maxlength="200" aria-label="Tekst praw autorskich">
+      <p>Linki w stopce (puste są pomijane)</p><div id="links"></div>
+      <button>Zapisz wygląd</button> <span id="lookMsg"></span>
+    </form>
+  </details>
+</div>
+</main>
+<footer class="site-footer">
+  <div class="cols">
+    <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
+    <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <nav aria-label="Linki w stopce">
+      <a href="#">Strona 1</a>
+      <a href="#">Strona 2</a>
+      <a href="#">Strona 3</a>
+      <a href="#">Strona 4</a>
+      <a href="#">Strona 5</a>
+    </nav>
+    </div>
+  </div>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
+</footer>
+<script src="config.js"></script>
+<script src="db.js"></script>
+<script>
+let token=null;
+try{token=sessionStorage.getItem('token')}catch(e){}
+let mine=[],top10=[];
+const say=m=>$('msg').textContent=m;
+function setToken(t){token=t;try{t?sessionStorage.setItem('token',t):sessionStorage.removeItem('token')}catch(e){}$('login').hidden=!!t;$('panel').hidden=!t}
+function fail(e){if(e.status===401){setToken(null);say('Sesja wygasła, zaloguj się ponownie.')}else say(e.message)}
+const item=(t,i,list)=>`<div class="row"><span>${esc(t.nazwa)}</span><span><button data-up="${t.id}" type="button" aria-label="Przesuń wyżej" ${i?'':'disabled'}>▲</button> <button data-down="${t.id}" type="button" aria-label="Przesuń niżej" ${i<list.length-1?'':'disabled'}>▼</button> <button data-ed="${t.id}" type="button">Edytuj</button> <button data-star="${t.id}" type="button" aria-label="Popularny">★</button> <button data-del="${t.id}" type="button">Usuń</button></span></div>`;
+async function load(){
+  mine=await db(LIST,{},token);
+  const group=(h,l)=>l.length?`<h3>${h}</h3>`+l.map(item).join(''):'';
+  $('mine').innerHTML=group('★ Popularne',mine.filter(t=>t.popularny))+group('Pozostałe',mine.filter(t=>!t.popularny))||'<p>Jeszcze nic tu nie ma.</p>';
+}
+/* przesuwa turniej o jedno miejsce w jego sekcji i zapisuje numery */
+let moving=false;
+async function move(id,step){
+  if(moving)return;
+  const t=mine.find(t=>t.id==id),group=mine.filter(x=>x.popularny===t.popularny),i=group.indexOf(t),other=group[i+step];
+  if(!other)return;
+  moving=true;say('Zapisuję kolejność…');
+  [group[i],group[i+step]]=[other,t];
+  try{
+    for(const [n,x] of group.entries())if(x.kolejnosc!==n+1)await db('/rest/v1/turnieje?id=eq.'+x.id,{method:'PATCH',body:JSON.stringify({kolejnosc:n+1})},token);
+    await load();say('Zapisano kolejność.');
+  }catch(e){fail(e)}
+  moving=false;
+}
+/* pobiera z Lichess to, czego nie wpisano */
+const plain=t=>String(t||'').replace(/!?\[([^\]]*)\]\([^)]*\)/g,'$1').replace(/[*_#>`]/g,'').trim();
+const iso=v=>{const d=new Date(v);return v&&!isNaN(d)?d.toISOString():null};
+async function getJson(path){const r=await fetch('https://lichess.org'+path,{headers:{Accept:'application/json'}});if(!r.ok)throw new Error(r.status);return r.json()}
+async function fromLichess(link){
+  let m;
+  try{
+    if((m=link.match(/\/(tournament|swiss)\/([A-Za-z0-9]{8})/))){
+      const t=await getJson(`/api/${m[1]}/${m[2]}`),start=iso(t.startsAt);
+      return {nazwa:t.fullName||t.name,opis:plain(t.description),miejsce:'',start_at:start,koniec_at:start&&t.minutes?new Date(Date.parse(start)+t.minutes*60000).toISOString():null};
+    }
+    const round=link.match(/\/broadcast\/[^\/]+\/[^\/]+\/([A-Za-z0-9]{8})(?![A-Za-z0-9-])/),whole=link.match(/\/broadcast\/(?:([^\/]+)\/)?([A-Za-z0-9]{8})(?![A-Za-z0-9-])/);
+    if(!round&&!whole)return {};
+    let tour;
+    try{tour=(await getJson(round?'/api/broadcast/-/-/'+round[1]:'/api/broadcast/'+whole[2])).tour}
+    catch(e){ /* link do całej imprezy: bierzemy dane pierwszej pasującej sekcji */
+      if(!whole?.[1])throw e;
+      const found=await getJson('/api/broadcast/search?q='+encodeURIComponent(whole[1].replace(/-/g,' ')));
+      tour=found.currentPageResults.find(x=>x.tour.slug?.startsWith(whole[1]))?.tour;
+    }
+    if(!tour)return {};
+    return {nazwa:tour.name,opis:plain(tour.description||[tour.info?.format,tour.info?.tc,tour.info?.players].filter(Boolean).join(' · ')),miejsce:tour.info?.location||'',start_at:iso(tour.dates?.[0]),koniec_at:iso(tour.dates?.[1])};
+  }catch(e){console.warn(e);return {}}
+}
+let editing=null;
+function resetForm(){editing=null;$('add').reset();$('save').textContent='Dodaj';$('cancel').hidden=true}
+async function save(data){
+  if(!/^https:\/\/lichess\.org\//.test(data.link))return say('Link musi zaczynać się od https://lichess.org/');
+  say('Zapisuję…');
+  const extra=await fromLichess(data.link),missing=[];
+  for(const k of ['nazwa','opis','miejsce','start_at','koniec_at'])if(!data[k])data[k]=extra[k]||(k.endsWith('_at')?null:'');
+  if(!data.nazwa)return say('Nie udało się pobrać nazwy z Lichess. Wpisz ją ręcznie.');
+  data.nazwa=data.nazwa.slice(0,150);data.opis=data.opis.slice(0,2000);data.miejsce=data.miejsce.slice(0,150);
+  if(data.start_at&&data.koniec_at&&data.koniec_at<data.start_at)return say('Koniec nie może być wcześniej niż początek.');
+  if(!data.opis)missing.push('opisu');if(!data.miejsce)missing.push('miejsca');if(!data.start_at)missing.push('daty');
+  try{
+    await db('/rest/v1/turnieje'+(editing?'?id=eq.'+editing:''),{method:editing?'PATCH':'POST',body:JSON.stringify(data)},token);
+    say('Zapisano: '+data.nazwa+(missing.length?'. Brakuje: '+missing.join(', ')+'.':''));
+    resetForm();await load();
+  }catch(e){fail(e)}
+}
+const local=v=>{if(!v)return '';const d=new Date(v);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
+function edit(t){
+  editing=t.id;
+  $('name').value=t.nazwa;$('link').value=t.link;$('desc').value=t.opis||'';$('place').value=t.miejsce||'';$('pop').checked=t.popularny;
+  $('from').value=local(t.start_at);$('to').value=local(t.koniec_at);
+  $('save').textContent='Zapisz zmiany';$('cancel').hidden=false;$('add').scrollIntoView();
+}
+async function loadTop(){
+  try{
+    const d=await (await fetch('https://lichess.org/api/broadcast/top')).json();
+    top10=(d.active||[]).map(x=>({nazwa:x.tour?.name,link:x.round?.url||x.tour?.url})).filter(x=>x.nazwa&&x.link).slice(0,10);
+  }catch(e){top10=[]}
+  $('top').innerHTML=top10.map((t,i)=>`<div class="row"><span>${esc(t.nazwa)}</span><button data-top="${i}" type="button">Dodaj</button></div>`).join('')||'<p>Nie udało się pobrać listy. Dodaj turniej linkiem.</p>';
+}
+let logo='';
+const SET='/rest/v1/ustawienia';
+function showLogo(){$('logoView').hidden=$('logoDel').hidden=!logo;if(logo)$('logoView').src=logo}
+$('links').innerHTML=[0,1,2,3,4].map(i=>`<div class="pair"><input class="ln" placeholder="Nazwa ${i+1}" maxlength="40" aria-label="Nazwa linku ${i+1}"><input class="lu" placeholder="https://..." maxlength="300" aria-label="Adres linku ${i+1}"></div>`).join('');
+const fields=()=>[...document.querySelectorAll('.pair')].map(p=>({nazwa:p.querySelector('.ln').value.trim(),url:p.querySelector('.lu').value.trim()}));
+async function loadSettings(){
+  try{
+    const u=(await db(SET+'?select=*&id=eq.1',{},token))[0]||{};
+    logo=u.logo||'';showLogo();
+    $('brand').value=u.nazwa||'';$('author').value=u.autor||'';$('copyright').value=u.copyright||'';
+    document.querySelectorAll('.pair').forEach((p,i)=>{p.querySelector('.ln').value=u.linki?.[i]?.nazwa||'';p.querySelector('.lu').value=u.linki?.[i]?.url||''});
+  }catch(e){$('lookMsg').textContent='Nie udało się wczytać. Czy uruchomiłeś baza-ustawienia.sql?'}
+}
+/* zmniejsza obraz w przeglądarce, żeby logo było lekkie */
+$('logoFile').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{
+    const url=URL.createObjectURL(file),img=new Image();img.src=url;await img.decode();
+    const k=Math.min(1,256/Math.max(img.width,img.height)),c=document.createElement('canvas');
+    c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
+    logo=c.toDataURL('image/png');showLogo();$('lookMsg').textContent='Kliknij „Zapisz wygląd”.';
+  }catch(err){$('lookMsg').textContent='Nie da się odczytać tego obrazu. Użyj PNG lub JPG.'}
+};
+$('logoDel').onclick=()=>{logo='';$('logoFile').value='';showLogo()};
+$('settings').onsubmit=async e=>{
+  e.preventDefault();
+  const linki=fields();
+  if(linki.some(l=>l.url&&!/^(https?:\/\/|mailto:)/i.test(l.url)))return $('lookMsg').textContent='Adresy muszą zaczynać się od https://';
+  try{
+    const r=await db(SET+'?id=eq.1',{method:'PATCH',body:JSON.stringify({logo,nazwa:$('brand').value.trim(),autor:$('author').value.trim(),copyright:$('copyright').value.trim(),linki})},token);
+    $('lookMsg').textContent=r.length?'Zapisano.':'Nie zapisano: sprawdź e-mail w baza-ustawienia.sql.';
+  }catch(err){fail(err);$('lookMsg').textContent='Nie zapisano.'}
+};
+async function open_(){setToken(token);loadSettings();try{await load()}catch(e){fail(e)}loadTop()}
+$('login').onsubmit=async e=>{
+  e.preventDefault();say('Loguję…');
+  try{
+    const d=await db('/auth/v1/token?grant_type=password',{method:'POST',body:JSON.stringify({email:$('email').value,password:$('pass').value})});
+    token=d.access_token;$('pass').value='';say('');open_();
+  }catch(err){say('Nie udało się zalogować: '+err.message)}
+};
+$('add').onsubmit=async e=>{
+  e.preventDefault();$('save').disabled=true;
+  await save({nazwa:$('name').value.trim(),link:$('link').value.trim(),opis:$('desc').value.trim(),miejsce:$('place').value.trim(),popularny:$('pop').checked,start_at:iso($('from').value),koniec_at:iso($('to').value)});
+  $('save').disabled=false;
+};
+$('cancel').onclick=resetForm;
+$('panel').onclick=async e=>{
+  const {del,star,top,ed,up,down}=e.target.dataset;
+  if(up)return move(up,-1);
+  if(down)return move(down,1);
+  if(ed)return edit(mine.find(t=>t.id==ed));
+  if(top!==undefined){resetForm();return save({...top10[top],popularny:true})}
+  try{
+    if(del&&confirm('Usunąć ten turniej?')){await db('/rest/v1/turnieje?id=eq.'+del,{method:'DELETE'},token);await load()}
+    if(star){const t=mine.find(t=>t.id==star);await db('/rest/v1/turnieje?id=eq.'+star,{method:'PATCH',body:JSON.stringify({popularny:!t.popularny})},token);await load()}
+  }catch(err){fail(err)}
+};
+$('logout').onclick=()=>{setToken(null);say('Wylogowano.')};
+if(!ready){$('login').hidden=true;say('Najpierw uzupełnij plik config.js.')}else if(token)open_();
+</script>
+<script src="stopka.js"></script>
+</body>
+</html>
