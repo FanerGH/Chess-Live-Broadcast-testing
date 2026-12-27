@@ -10,3 +10,9 @@ Animacje mają nie przesuwać szachownicy i pojawiają się tylko przy oglądani
 Na stronie głównej dodaj zakładkę "Turnieje w Polsce" i w tej zakładce automatycznie pojawiają się turnieje z lichessa z polski (stacjonarne, nie online). Można je usunąć z panelu organizatora, bądź ograniczyć ich ilość i edytować.
 
 Na każdej stronie ma być tak, że gdy strona jest pusta lub się wczytuje to stopka przywiera do spodu
+
+Dodać możliwość wstawiania ogłoszeń na stronie głównej i aktualności
+
+Dodać możliwość wstawiania artykułów (aktualności)
+
+Kiedy nie ma rundy aktywnej, pobierz informacje kiedy jest będzie następna runda, jeśli jest to za więcej jak 2 godziny podaj na stronie głównej że turniej nie "trwa" tylko "jutro"
