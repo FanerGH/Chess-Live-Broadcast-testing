@@ -25,7 +25,7 @@
   style.textContent=`@media (min-width:1000px){
     #chatLayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
     #chatLayout #chat{position:sticky;top:12px;margin:0}
-    #chatLayout #chatList{height:calc(100vh - 270px);min-height:160px;max-height:none}
+    #chatLayout #chatList{height:calc(100vh - 390px);min-height:160px;max-height:none}
     #float:not([style*="left"]){left:8px;right:auto}
   }`;
   document.head.append(style);
