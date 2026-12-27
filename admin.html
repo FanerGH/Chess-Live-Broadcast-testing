@@ -34,12 +34,13 @@ h3{font-size:14px;margin:14px 0 4px;color:#66726b}button:disabled{opacity:.35;cu
 .site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer .links{display:flex;justify-content:flex-end;align-items:flex-start;flex-wrap:wrap;gap:6px 36px}.site-footer .links>a{margin-top:14px}
 .site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
 .site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
 .site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
 body{overflow-x:clip}body.obs .site-footer{display:none}
 </style>
-<script src="motyw.js?v=2"></script>
+<script src="motyw.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html">← Strona główna</a><h1>Panel organizatora</h1></div></header>
@@ -59,6 +60,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <input id="link" type="url" placeholder="https://lichess.org/..." required>
     <textarea id="desc" rows="4" maxlength="2000" placeholder="Opis (puste: z Lichess)" aria-label="Opis"></textarea>
     <input id="place" placeholder="Miejsce (puste: z Lichess)" maxlength="150">
+    <input id="komentarz" type="url" maxlength="300" placeholder="Komentarz dla wszystkich: link z YouTube (można zostawić puste)" aria-label="Link do komentarza">
     <label><input id="pop" type="checkbox" checked> Pokaż w „Popularne”</label>
     <details><summary>Zaawansowane</summary>
       <p>Planowanie. Puste daty program spróbuje pobrać z Lichess.</p>
@@ -90,16 +92,17 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
   <div class="cols">
     <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
     <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <div class="links"><a href="obs.html">Jak dodać nakładkę do OBS</a>
     <nav aria-label="Linki w stopce">
       <a href="#">Strona 1</a>
       <a href="#">Strona 2</a>
       <a href="#">Strona 3</a>
       <a href="#">Strona 4</a>
       <a href="#">Strona 5</a>
-    </nav>
+    </nav></div>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
 </footer>
 <script src="config.js"></script>
 <script src="db.js"></script>
@@ -159,6 +162,9 @@ function resetForm(){editing=null;$('add').reset();$('save').textContent='Dodaj'
 async function save(data){
   if(!/^https:\/\/lichess\.org\//.test(data.link))return say('Link musi zaczynać się od https://lichess.org/');
   say('Zapisuję…');
+  if(data.komentarz&&!/^https:\/\//.test(data.komentarz))return say('Link do komentarza musi zaczynać się od https://');
+  /* pusty komentarz wysyłamy tylko, gdy baza ma już tę kolumnę */
+  if(!data.komentarz&&!mine.some(t=>'komentarz' in t))delete data.komentarz;
   const extra=await fromLichess(data.link),missing=[];
   for(const k of ['nazwa','opis','miejsce','start_at','koniec_at'])if(!data[k])data[k]=extra[k]||(k.endsWith('_at')?null:'');
   if(!data.nazwa)return say('Nie udało się pobrać nazwy z Lichess. Wpisz ją ręcznie.');
@@ -169,12 +175,15 @@ async function save(data){
     await db('/rest/v1/turnieje'+(editing?'?id=eq.'+editing:''),{method:editing?'PATCH':'POST',body:JSON.stringify(data)},token);
     say('Zapisano: '+data.nazwa+(missing.length?'. Brakuje: '+missing.join(', ')+'.':''));
     resetForm();await load();
-  }catch(e){fail(e)}
+  }catch(e){
+    if(/komentarz/.test(e.message))say('Baza nie ma jeszcze miejsca na komentarz. W Supabase (SQL Editor) uruchom: alter table public.turnieje add column komentarz text;');
+    else fail(e);
+  }
 }
 const local=v=>{if(!v)return '';const d=new Date(v);return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,16)};
 function edit(t){
   editing=t.id;
-  $('name').value=t.nazwa;$('link').value=t.link;$('desc').value=t.opis||'';$('place').value=t.miejsce||'';$('pop').checked=t.popularny;
+  $('name').value=t.nazwa;$('link').value=t.link;$('desc').value=t.opis||'';$('place').value=t.miejsce||'';$('komentarz').value=t.komentarz||'';$('pop').checked=t.popularny;
   $('from').value=local(t.start_at);$('to').value=local(t.koniec_at);
   $('save').textContent='Zapisz zmiany';$('cancel').hidden=false;$('add').scrollIntoView();
 }
@@ -255,7 +264,7 @@ $('login').onsubmit=async e=>{
 };
 $('add').onsubmit=async e=>{
   e.preventDefault();$('save').disabled=true;
-  await save({nazwa:$('name').value.trim(),link:$('link').value.trim(),opis:$('desc').value.trim(),miejsce:$('place').value.trim(),popularny:$('pop').checked,start_at:iso($('from').value),koniec_at:iso($('to').value)});
+  await save({nazwa:$('name').value.trim(),link:$('link').value.trim(),opis:$('desc').value.trim(),miejsce:$('place').value.trim(),komentarz:$('komentarz').value.trim(),popularny:$('pop').checked,start_at:iso($('from').value),koniec_at:iso($('to').value)});
   $('save').disabled=false;
 };
 $('cancel').onclick=resetForm;

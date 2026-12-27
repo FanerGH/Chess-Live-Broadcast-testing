@@ -21,12 +21,13 @@ code{background:#8884;border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
 .site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
 .site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
 .site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer .links{display:flex;justify-content:flex-end;align-items:flex-start;flex-wrap:wrap;gap:6px 36px}.site-footer .links>a{margin-top:14px}
 .site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
 .site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
 .site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
 body{overflow-x:clip}body.obs .site-footer{display:none}
 </style>
-<script src="motyw.js?v=2"></script>
+<script src="motyw.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html">← Wszystkie turnieje</a><h1>Jak dodać nakładkę do OBS</h1></div></header>
@@ -49,12 +50,21 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     </ol>
   </section>
   <section class="guide">
+    <h2>3. Przełączaj partie i rundy</h2>
+    <ol>
+      <li>W OBS kliknij źródło prawym przyciskiem i wybierz <b>Interakcja</b>.</li>
+      <li>Rusz myszą nad nakładką. Na dole pojawi się pasek z partiami i rundami.</li>
+      <li>Partie zmienisz też strzałkami ← i → na klawiaturze.</li>
+      <li>Pasek znika sam po kilku sekundach.</li>
+    </ol>
+  </section>
+  <section class="guide">
     <h2>Dobrze wiedzieć</h2>
     <ul>
       <li>Tło nakładki jest przezroczyste.</li>
       <li>Ciemna wersja: włącz ciemny tryb na stronie przed skopiowaniem linku albo dopisz na końcu <code>&amp;motyw=ciemny</code>.</li>
       <li>Ruchy i zegary aktualizują się same.</li>
-      <li>Link partii dotyczy tej jednej partii. W następnej rundzie skopiuj nowy.</li>
+      <li>Po zmianie rundy wybierz ją w nakładce (patrz punkt 3), bez kopiowania nowego linku.</li>
       <li>Gdy obraz stoi albo wygląda po staremu, otwórz właściwości źródła i kliknij <b>Odśwież pamięć podręczną bieżącej strony</b>.</li>
       <li>Nakładka działa z adresu strony w internecie, nie z pliku na dysku.</li>
     </ul>
@@ -64,16 +74,17 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
   <div class="cols">
     <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
     <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <div class="links"><a href="obs.html">Jak dodać nakładkę do OBS</a>
     <nav aria-label="Linki w stopce">
       <a href="#">Strona 1</a>
       <a href="#">Strona 2</a>
       <a href="#">Strona 3</a>
       <a href="#">Strona 4</a>
       <a href="#">Strona 5</a>
-    </nav>
+    </nav></div>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="stopka.js?v=2"></script>
