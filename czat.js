@@ -4,7 +4,7 @@
    Baza sama zapisze wtedy user_id autora. */
 (()=>{
   const q=new URLSearchParams(location.search),room=q.get('t')||q.get('gry');
-  if(!room||q.get('obs')||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
+  if(!room||/[?&#]obs=/.test(location.href)||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
   const account=()=>window.czatKonto||{};
   const box=document.createElement('details');
   box.id='chat';box.open=true;
