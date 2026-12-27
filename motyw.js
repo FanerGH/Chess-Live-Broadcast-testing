@@ -65,7 +65,7 @@
       <label>Dźwięk ruchów <input type="checkbox" data-k="dzwiek"></label>
       <label>Strzałki silnika <select data-k="strzalki"><option value="1">Jedna</option><option value="3">Trzy</option><option value="0">Brak</option></select></label>
       <label>Pasek oceny <input type="checkbox" data-k="pasek"></label>
-      <label>Oznaczenia ruchów (!! i ??) <input type="checkbox" data-k="oceny"></label>
+      <label>Oznaczenia ruchów <input type="checkbox" data-k="oceny"></label>
       <small>Ustawienia zapisują się w ciasteczku w tej przeglądarce.</small>
       <form method="dialog"><button>Gotowe</button></form>`;
     const fields=[...dialog.querySelectorAll('[data-k]')];
