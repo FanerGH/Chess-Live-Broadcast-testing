@@ -311,6 +311,8 @@ async function updateRelay(){
     games.set(g.id,{id:g.id,board:offset+i+1,fen:g.fen,lastMove:g.lastMove,clk:[w.clock,b.clock],
       status:!g.status||g.status==='*'?'started':'finished',winner:g.status==='1-0'?'white':g.status==='0-1'?'black':undefined,
       players:{white:person(w),black:person(b)}});
+    const pushed=feed?.round===roundId&&feed.games.get(g.id);
+    if(pushed)patch(games.get(g.id),pushed);
   });
   if(d.tour?.id&&Date.now()-standings>60000){
     standings=Date.now();
@@ -319,6 +321,73 @@ async function updateRelay(){
       players=list.map((p,i)=>{person(p);return {username:p.name,rating:p.rating,score:p.score,rank:p.rank??i+1}});
     }catch(e){console.warn(e)}
   }
+}
+
+/* --- ruchy na żywo: Lichess sam przysyła partię, gdy pojawi się w niej ruch --- */
+let feed=null,redraw=0,movedAt=0;
+function follow(round){
+  if(feed?.round===round)return;
+  unfollow();
+  if(!round)return;
+  feed={round,live:false,games:new Map(),ctrl:null,stopped:false};
+  listen(feed);
+}
+function unfollow(){if(feed){feed.stopped=true;feed.ctrl?.abort();feed=null}}
+async function listen(me){
+  let pause=3000;
+  while(!me.stopped){
+    const began=Date.now();
+    let watchdog=0,limited=false;
+    try{
+      me.ctrl=new AbortController();
+      /* Lichess wysyła coś co minutę; dłuższa cisza oznacza zerwane połączenie */
+      const alive=()=>{clearTimeout(watchdog);watchdog=setTimeout(()=>me.ctrl.abort(),150000)};
+      alive();
+      const r=await fetch(`${API}/api/stream/broadcast/round/${me.round}.pgn`,{signal:me.ctrl.signal});
+      limited=r.status===429;
+      if(!r.ok)throw new Error('Lichess: błąd '+r.status);
+      me.live=true;
+      const reader=r.body.getReader(),decoder=new TextDecoder();
+      let buffer='';
+      for(;;){
+        const {value,done}=await reader.read();
+        if(done)break;
+        alive();
+        buffer+=decoder.decode(value,{stream:true});
+        const parts=buffer.split(/\n(?=\s*\[Event )/);
+        /* ostatni kawałek jest kompletny dopiero, gdy kończy się wynikiem */
+        buffer=/\]\s*\n\s*\n[\s\S]*(\*|1-0|0-1|1\/2-1\/2)[ \t]*\r?\n\s*$/.test(parts.at(-1))?'':parts.pop();
+        parts.forEach(p=>{try{receive(me,p)}catch(e){console.warn(e)}});
+      }
+    }catch(e){if(!me.stopped)console.warn(e)}
+    clearTimeout(watchdog);
+    me.live=false;me.games.clear();
+    if(me.stopped)break;
+    pause=Date.now()-began>60000?3000:Math.min(pause*2,120000);
+    await wait(limited?61000:pause);
+  }
+}
+function receive(me,block){
+  const id=(block.match(new RegExp(me.round+'/([A-Za-z0-9]{8})'))||[])[1];
+  if(!id||me!==feed||me.round!==roundId)return;
+  const variant=(block.match(/\[Variant "([^"]+)"\]/)||[])[1];
+  const {moves,clk,fen}=readPgn(block),line=lineFrom(moves,fen);
+  /* gdy zapisu nie da się odtworzyć, zostają dane z odpytywania */
+  if(variant&&!/standard|from position/i.test(variant)||line.length!==moves.length+1){me.games.delete(id);return}
+  const pos=line.at(-1),result=(block.match(/\[Result "([^"]+)"\]/)||[])[1]||'*';
+  const data={pgn:block,fen:toFen(pos),lastMove:pos.last.length?name(pos.last[0])+name(pos.last[1]):'',clk,result};
+  me.games.set(id,data);
+  const g=games.get(id);
+  if(!g)return;
+  const same=f=>String(f).split(' ').slice(0,2).join(' ');
+  if(same(g.fen)!==same(data.fen)){stamps.set(id,{key:stamps.get(id)?.key,at:Date.now()});movedAt=Date.now()}
+  patch(g,data);
+  clearTimeout(redraw);
+  redraw=setTimeout(()=>{render();refreshView();if(movedAt)$('status').textContent=`Ostatni ruch odebrany ${new Date(movedAt).toLocaleTimeString('pl-PL')} · partie: ${games.size} · na żywo`},100);
+}
+function patch(g,d){
+  Object.assign(g,{fen:d.fen,lastMove:d.lastMove,clk:[d.clk[0]??g.clk?.[0],d.clk[1]??g.clk?.[1]],
+    status:d.result==='*'?'started':'finished',winner:d.result==='1-0'?'white':d.result==='0-1'?'black':undefined});
 }
 
 /* --- profile, wyszukiwanie, sortowanie --- */
@@ -414,13 +483,22 @@ function lineFrom(moves,fen){
   try{for(const m of moves)line.push(sanStep(line.at(-1),m))}catch(e){console.warn(e)}
   return line;
 }
+/* ruchy i zegary z jednej partii w PGN */
+function readPgn(block){
+  let text=block.replace(/^\[.*\]\s*$/gm,'').replace(/\{([^}]*)\}/g,(_,c)=>{const t=c.match(/%clk ([\d:]+)/);return t?` @${t[1]} `:' '}),old;
+  do{old=text;text=text.replace(/\([^()]*\)/g,' ')}while(text!==old);
+  const fen=(block.match(/\[FEN "([^"]+)"\]/)||[])[1],blackStarts=fen?.split(' ')[1]==='b',moves=[],clk=[];
+  for(const t of text.replace(/\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|½-½|\*/g,' ').split(/\s+/).filter(Boolean)){
+    if(t[0]!=='@'){moves.push(t);continue}
+    if(moves.length)clk[(moves.length-1+(blackStarts?1:0))%2]=t.slice(1).split(':').reduce((a,x)=>a*60+ +x,0)*100;
+  }
+  return {moves,clk,fen};
+}
 function pgnGame(pgn,key){
   const block=pgn.split(/\n(?=\[Event )/).find(x=>x.includes(key));
   if(!block)return null;
-  let text=block.replace(/^\[.*\]\s*$/gm,'').replace(/\{[^}]*\}/g,' '),old;
-  do{old=text;text=text.replace(/\([^()]*\)/g,' ')}while(text!==old);
-  const moves=text.replace(/\$\d+|\d+\.+|1-0|0-1|1\/2-1\/2|½-½|\*/g,' ').split(/\s+/).filter(Boolean);
-  return lineFrom(moves,(block.match(/\[FEN "([^"]+)"\]/)||[])[1]);
+  const {moves,fen}=readPgn(block);
+  return lineFrom(moves,fen);
 }
 
 /* silnik */
@@ -495,7 +573,9 @@ async function refreshView(){
   const key=g.fen||g.moves||'';
   if(key===view.key){draw();return}
   let line=null;
-  if(relay)try{line=pgnGame(await call(`/api/broadcast/round/${roundId}.pgn`,{},'application/x-chess-pgn'),roundId+'/'+id)}catch(e){console.warn(e)}
+  const pushed=relay&&feed?.round===roundId&&feed.games.get(id);
+  if(pushed)line=pgnGame(pushed.pgn,roundId+'/'+id);
+  else if(relay)try{line=pgnGame(await call(`/api/broadcast/round/${roundId}.pgn`,{},'application/x-chess-pgn'),roundId+'/'+id)}catch(e){console.warn(e)}
   else line=lineFrom(key.split(' ').filter(Boolean),g.initialFen);
   if(!view||view.id!==id)return;
   if(!line||line.length<2&&relay)line=[fromFen(g.fen)];
@@ -826,13 +906,15 @@ async function loop(){
     try{
       if(relay)await updateRelay();else{await update();await loadProfiles().catch(e=>console.warn(e))}
       if(mine!==run)break;
-      render();await refreshView();$('status').textContent=`Aktualizacja ${new Date().toLocaleTimeString('pl-PL')} · partie: ${games.size}`+(relay?'':' · trwające partie są opóźnione o 3 ruchy');
+      if(relay)follow([...games.values()].some(live)?roundId:null);
+      render();await refreshView();$('status').textContent=`Aktualizacja ${new Date().toLocaleTimeString('pl-PL')} · partie: ${games.size}`+(relay?(feed?.live?' · na żywo':''):' · trwające partie są opóźnione o 3 ruchy');
     }catch(e){$('status').textContent=e.message+' (ponawiam). Jeśli to podgląd pliku, otwórz go w przeglądarce.'}
-    await wait(8000);
+    /* przy działającym strumieniu odpytywanie służy już tylko do list i nazwisk */
+    await wait(feed?.live?30000:8000);
   }
 }
 function start(src){
-  games.clear();players=[];profiles.clear();$('section').hidden=true;$('round').hidden=true;chosenRound='';$('boards').innerHTML='';$('table').innerHTML='';tour=null;relay=null;fixed=[];lastRound=0;standings=0;
+  unfollow();games.clear();players=[];profiles.clear();$('section').hidden=true;$('round').hidden=true;chosenRound='';$('boards').innerHTML='';$('table').innerHTML='';tour=null;relay=null;fixed=[];lastRound=0;standings=0;
   if(src.type==='broadcast'){relay=src;roundId=src.round}else if(src.id)tour=src;else fixed=src.ids;
   $('status').textContent='Ładuję…';loop();
 }
@@ -843,8 +925,8 @@ if(typeof document!=='undefined'){
     if(!s){$('status').textContent='Nie rozpoznaję linku. Obsługuję tylko adresy z lichess.org.';return}
     try{history.replaceState(null,'','?'+new URLSearchParams(s.type==='broadcast'?{t:$('src').value.trim()}:s.id?{t:s.type+':'+s.id}:{gry:s.ids.join(',')}))}catch(err){}
     start(s)};
-  $('section').onchange=()=>{relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
-  $('round').onchange=()=>{chosenRound=$('round').value;if(!chosenRound&&!relay.tourId)chosenRound=relay.round;lastRound=0;if(relay.round){roundId=chosenRound||relay.round}games.clear();$('boards').innerHTML='<p>Ładuję…</p>';loop()};
+  $('section').onchange=()=>{unfollow();relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
+  $('round').onchange=()=>{unfollow();chosenRound=$('round').value;if(!chosenRound&&!relay.tourId)chosenRound=relay.round;lastRound=0;if(relay.round){roundId=chosenRound||relay.round}games.clear();$('boards').innerHTML='<p>Ładuję…</p>';loop()};
   $('boards').onclick=e=>{const c=e.target.closest('[data-id]');if(c&&!obs)location.hash='p='+c.dataset.id};
   if(obs){document.body.classList.add('obs');if(obs==='partia')$('table').remove()}
   const src=parseSource(params.get('t')||params.get('gry')||'');
