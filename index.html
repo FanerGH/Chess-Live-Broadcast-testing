@@ -46,6 +46,12 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 .tags{display:flex;gap:6px;flex-wrap:wrap}.meta{font-size:14px;opacity:.8}
 .desc{font-size:14px;opacity:.85;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}
 .card .tag.state{background:#17251f;color:#fff}.featured .card .tag.state{background:#fff;color:#17251f}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0 0;border-bottom:1px solid var(--line)}
+#tabs :is(button,a){font:600 15px system-ui,sans-serif;padding:10px 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);cursor:pointer;text-decoration:none}
+#tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--blue)}
+.notice{margin:16px 0 0;padding:14px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);white-space:pre-line;overflow-wrap:anywhere}
+.notice b{display:block;font:700 18px Georgia,serif}
+.note{color:var(--soft);font-size:14px}
 </style>
 <script src="motyw.js?v=3"></script>
 </head>
@@ -57,6 +63,8 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 </div></header>
 <main class="wrap">
   <div class="search"><input id="q" type="search" placeholder="Szukaj turnieju" aria-label="Szukaj turnieju"></div>
+  <div id="notices"></div>
+  <nav id="tabs" aria-label="Działy"><button type="button" data-tab="">Turnieje</button><button type="button" data-tab="polska">Turnieje w Polsce</button><button type="button" data-tab="aktualnosci">Aktualności</button><a href="archiwum.html">Archiwum</a></nav>
   <div id="chips" hidden></div>
   <p id="msg">Ładuję turnieje…</p>
   <div id="list"></div>
@@ -78,29 +86,92 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
   <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="admin.html">Panel organizatora</a></p>
 </footer>
 <script src="config.js"></script>
-<script src="db.js"></script>
+<script src="db.js?v=2"></script>
+<script src="polska.js"></script>
 <script>
-let all=[],filter='Wszystkie';
-const kind=l=>l.includes('/broadcast/')?'Transmisja':l.includes('/swiss/')?'Szwajcar':l.includes('/tournament/')?'Arena':'Partia';
-const norm=s=>s.toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
-const state=t=>{const now=Date.now(),a=Date.parse(t.start_at),b=Date.parse(t.koniec_at);return a>now?'Wkrótce':b<now?'Zakończony':a<=now&&b>=now?'Trwa':''};
-const day=v=>new Date(v).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});
-const when=t=>t.start_at?[...new Set([t.start_at,t.koniec_at].filter(Boolean).map(day))].join(' – '):'';
-const card=t=>`<a class="card" href="turniej.html?t=${encodeURIComponent(t.link)}"><span class="tags"><span class="tag">${kind(t.link)}</span>${state(t)?`<span class="tag state">${state(t)}</span>`:''}</span><b>${esc(t.nazwa)}</b>${when(t)||t.miejsce?`<span class="meta">${esc([when(t),t.miejsce].filter(Boolean).join(' · '))}</span>`:''}${t.opis?`<span class="desc">${esc(t.opis)}</span>`:''}<span class="go">Oglądaj →</span></a>`;
+let all=[],filter='Wszystkie',posts=[],poland=null,polandError='',loaded=false;
+let tab=location.hash.slice(1);
+const states=new Map();
+const dateState=t=>{const now=Date.now(),a=Date.parse(t.start_at),b=Date.parse(t.koniec_at);return a>now?'Wkrótce':b<now?'Zakończony':a<=now&&b>=now?'Trwa':''};
+const state=t=>states.get(t.link)||dateState(t);
+
+/* kiedy nie trwa żadna runda, pokazujemy termin następnej */
+async function roundState(link){
+  const key='runda:'+link;
+  try{const c=JSON.parse(sessionStorage.getItem(key));if(c&&Date.now()-c.at<5*60000)return c.v}catch(e){}
+  const get=async p=>{const r=await fetch('https://lichess.org'+p,{headers:{Accept:'application/json'}});if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status});return r.json()};
+  const round=link.match(/\/broadcast\/[^\/]+\/[^\/]+\/([A-Za-z0-9]{8})(?![A-Za-z0-9-])/),whole=link.match(/\/broadcast\/(?:[^\/]+\/)?([A-Za-z0-9]{8})(?![A-Za-z0-9-])/);
+  if(!round&&!whole)return '';
+  const tourId=round?(await get('/api/broadcast/-/-/'+round[1])).tour?.id:whole[1];
+  const v=nextRoundLabel((await get('/api/broadcast/'+tourId)).rounds||[]);
+  try{sessionStorage.setItem(key,JSON.stringify({at:Date.now(),v}))}catch(e){}
+  return v;
+}
+function nextRoundLabel(rounds,now=Date.now()){
+  if(rounds.some(r=>r.ongoing))return 'Trwa';
+  const next=rounds.filter(r=>!r.finished&&r.startsAt>now-12*3600000).sort((a,b)=>a.startsAt-b.startsAt)[0];
+  if(!next)return rounds.length&&rounds.every(r=>r.finished)?'Zakończony':'';
+  if(next.startsAt-now<=2*3600000)return 'Trwa';
+  const date=v=>new Date(v).setHours(0,0,0,0),days=Math.round((date(next.startsAt)-date(now))/86400000);
+  if(days===0)return 'Dziś o '+new Date(next.startsAt).toLocaleTimeString('pl-PL',{hour:'2-digit',minute:'2-digit'});
+  return days===1?'Jutro':'Następna runda '+new Date(next.startsAt).toLocaleDateString('pl-PL',{day:'numeric',month:'long'});
+}
+async function loadStates(){
+  for(const t of all){
+    if(!t.link.includes('/broadcast/')||Date.parse(t.koniec_at)+2*86400000<Date.now())continue;
+    try{const v=await roundState(t.link);if(v){states.set(t.link,v);render()}}
+    catch(e){console.warn(e);if(e.status===429)return}
+  }
+}
+
+async function loadPoland(){
+  if(poland)return;
+  try{
+    const cfg=ready?await db('/rest/v1/ustawienia?select=*&id=eq.1').then(r=>r[0]?.polska).catch(()=>null):null;
+    poland=polandView(await lichessPoland(),cfg);polandError='';
+  }catch(e){polandError=e.message}
+  render();
+}
+
 function render(){
-  const list=all.filter(t=>norm(t.nazwa).includes(norm($('q').value))&&(filter==='Wszystkie'||kind(t.link)===filter));
-  const group=(h,l,c)=>l.length?`<section class="${c}"><h2>${h}</h2><div class="grid">${l.map(card).join('')}</div></section>`:'';
-  $('list').innerHTML=group('Popularne',list.filter(t=>t.popularny),'featured')+group('Pozostałe turnieje',list.filter(t=>!t.popularny),'');
-  $('msg').textContent=list.length?'':all.length?'Żaden turniej nie pasuje do wyszukiwania.':'Nie ma jeszcze turniejów. Zajrzyj wkrótce.';
-  const kinds=[...new Set(all.map(t=>kind(t.link)))];
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.tab===tab));
+  const query=norm($('q').value),grid=(h,cards,c='')=>cards.length?`<section class="${c}"><h2>${h}</h2><div class="grid">${cards.join('')}</div></section>`:'';
+  $('notices').innerHTML=posts.filter(p=>p.rodzaj==='ogloszenie').map(p=>`<div class="notice"><b>${esc(p.tytul)}</b>${esc(p.tresc)}</div>`).join('');
+  $('q').placeholder=tab==='aktualnosci'?'Szukaj w aktualnościach':'Szukaj turnieju';
+  $('chips').hidden=true;
+  if(tab==='polska'){
+    const list=(poland||[]).filter(t=>norm(t.nazwa+' '+t.miejsce).includes(query));
+    const now=Date.now();
+    $('list').innerHTML=grid('Turnieje w Polsce',list.map(t=>card({link:t.link,nazwa:t.nazwa,miejsce:t.miejsce,start_at:new Date(t.start).toISOString(),koniec_at:new Date(t.koniec).toISOString()},t.start>now?'Wkrótce':t.koniec+86400000<now?'Zakończony':'Trwa')))+(list.length?'<p class="note">Lista tworzy się sama z transmisji na Lichess.</p>':'');
+    $('msg').textContent=polandError||(!poland?'Szukam turniejów na Lichess…':list.length?'':'Nie ma teraz turniejów z Polski.');
+    return;
+  }
+  if(tab==='aktualnosci'){
+    const list=posts.filter(p=>p.rodzaj==='artykul'&&norm(p.tytul+' '+p.tresc).includes(query));
+    $('list').innerHTML=grid('Aktualności',list.map(p=>`<a class="card" href="artykul.html?id=${+p.id}"><span class="meta">${esc(day(p.created_at))}</span><b>${esc(p.tytul)}</b><span class="desc">${esc(p.tresc)}</span><span class="go">Czytaj →</span></a>`));
+    $('msg').textContent=list.length?'':'Nie ma jeszcze aktualności.';
+    return;
+  }
+  const shown=all.filter(t=>!t.archiwum&&!expired(t));
+  const list=shown.filter(t=>norm(t.nazwa).includes(query)&&(filter==='Wszystkie'||kind(t.link)===filter));
+  $('list').innerHTML=grid('Popularne',list.filter(t=>t.popularny).map(t=>card(t,state(t))),'featured')+grid('Pozostałe turnieje',list.filter(t=>!t.popularny).map(t=>card(t,state(t))));
+  $('msg').textContent=!loaded?'Ładuję turnieje…':list.length?'':shown.length?'Żaden turniej nie pasuje do wyszukiwania.':'Nie ma jeszcze turniejów. Zajrzyj wkrótce.';
+  const kinds=[...new Set(shown.map(t=>kind(t.link)))];
   $('chips').hidden=kinds.length<2;
   $('chips').innerHTML=['Wszystkie',...kinds].map(k=>`<button type="button" aria-pressed="${k===filter}">${k}</button>`).join('');
 }
+function show(name){tab=name;history.replaceState(null,'',name?'#'+name:location.pathname+location.search);render();if(tab==='polska')loadPoland()}
 $('q').oninput=render;
+$('tabs').onclick=e=>{if(e.target.dataset.tab!==undefined)show(e.target.dataset.tab)};
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON'){filter=e.target.textContent;render()}};
-if(!ready)$('msg').textContent='Strona nie jest jeszcze połączona z bazą. Uzupełnij plik config.js.';
-else db(LIST).then(d=>{all=d;render()}).catch(e=>$('msg').textContent='Nie udało się pobrać turniejów: '+e.message);
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+if(tab==='polska')loadPoland();
+if(!ready){$('msg').textContent='Strona nie jest jeszcze połączona z bazą. Uzupełnij plik config.js.';}
+else{
+  db(LIST).then(d=>{all=d;loaded=true;render();loadStates()}).catch(e=>$('msg').textContent='Nie udało się pobrać turniejów: '+e.message);
+  db('/rest/v1/wpisy?select=*&order=created_at.desc&limit=100').then(d=>{posts=d;if(loaded||tab)render()}).catch(e=>console.warn(e));
+}
 </script>
-<script src="stopka.js?v=2"></script>
+<script src="stopka.js?v=3"></script>
 </body>
 </html>

@@ -39,6 +39,9 @@ h3{font-size:14px;margin:14px 0 4px;color:#66726b}button:disabled{opacity:.35;cu
 .site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
 .site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
 body{overflow-x:clip}body.obs .site-footer{display:none}
+.warn{display:block;color:#c0362a;font-weight:700;font-size:14px}
+select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc9;background:#fff;color:#17251f;width:100%;margin:0 0 10px}
+#plList .row input{margin:0 0 6px;width:100%}#plList .row span:first-child{flex:1 1 260px}#plLimit{width:90px}
 </style>
 <script src="motyw.js?v=3"></script>
 </head>
@@ -82,6 +85,20 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
       <button>Zapisz wygląd</button> <span id="lookMsg"></span>
     </form>
   </details>
+  <details class="box" id="news"><summary>Ogłoszenia i aktualności</summary>
+    <form id="postForm">
+      <select id="postKind" aria-label="Rodzaj"><option value="ogloszenie">Ogłoszenie (na górze strony głównej)</option><option value="artykul">Artykuł (dział Aktualności)</option></select>
+      <input id="postTitle" placeholder="Tytuł" maxlength="150" required aria-label="Tytuł">
+      <textarea id="postText" rows="6" maxlength="20000" placeholder="Treść" required aria-label="Treść"></textarea>
+      <input id="postImage" type="url" placeholder="Adres obrazka https:// (tylko artykuł, można pominąć)" aria-label="Adres obrazka">
+      <button>Zapisz</button> <button id="postCancel" type="button" hidden>Anuluj edycję</button>
+    </form>
+    <p id="postMsg"></p><div id="postList"></div>
+  </details>
+  <details class="box" id="pl"><summary>Turnieje w Polsce (z Lichess)</summary>
+    <label>Ile pokazywać na stronie <input id="plLimit" type="number" min="0" max="50"></label>
+    <p id="plMsg"></p><div id="plList"></div>
+  </details>
   <details class="box" id="mod"><summary>Czat: moderacja</summary>
     <label><input id="chatOn" type="checkbox"> Czat włączony</label> <button id="chatReload" type="button">Odśwież</button>
     <p id="modMsg"></p><div id="modList"></div>
@@ -105,7 +122,8 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
   <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
 </footer>
 <script src="config.js"></script>
-<script src="db.js"></script>
+<script src="db.js?v=2"></script>
+<script src="polska.js"></script>
 <script>
 let token=null;
 try{token=sessionStorage.getItem('token')}catch(e){}
@@ -113,7 +131,14 @@ let mine=[],top10=[];
 const say=m=>$('msg').textContent=m;
 function setToken(t){token=t;try{t?sessionStorage.setItem('token',t):sessionStorage.removeItem('token')}catch(e){}$('login').hidden=!!t;$('panel').hidden=!t}
 function fail(e){if(e.status===401){setToken(null);say('Sesja wygasła, zaloguj się ponownie.')}else say(e.message)}
-const item=(t,i,list)=>`<div class="row"><span>${esc(t.nazwa)}</span><span><button data-up="${t.id}" type="button" aria-label="Przesuń wyżej" ${i?'':'disabled'}>▲</button> <button data-down="${t.id}" type="button" aria-label="Przesuń niżej" ${i<list.length-1?'':'disabled'}>▼</button> <button data-ed="${t.id}" type="button">Edytuj</button> <button data-star="${t.id}" type="button" aria-label="Popularny">★</button> <button data-del="${t.id}" type="button">Usuń</button></span></div>`;
+const ended=t=>Date.parse(t.koniec_at)<Date.now();
+function warning(t){
+  if(t.archiwum)return '<small class="note"> · w archiwum</small>';
+  if(!ended(t))return '';
+  const hours=Math.ceil((Date.parse(t.koniec_at)+86400000-Date.now())/3600000);
+  return `<span class="warn">❗ Zakończony${hours>0?`, za ${hours} h zniknie`:''}. Usuń go albo przenieś do archiwum.</span>`;
+}
+const item=(t,i,list)=>`<div class="row"><span>${esc(t.nazwa)}${warning(t)}</span><span><button data-up="${t.id}" type="button" aria-label="Przesuń wyżej" ${i?'':'disabled'}>▲</button> <button data-down="${t.id}" type="button" aria-label="Przesuń niżej" ${i<list.length-1?'':'disabled'}>▼</button> <button data-ed="${t.id}" type="button">Edytuj</button> <button data-star="${t.id}" type="button" aria-label="Popularny">★</button> <button data-arch="${t.id}" type="button">${t.archiwum?'Przywróć':'Do archiwum'}</button> <button data-del="${t.id}" type="button">Usuń</button></span></div>`;
 async function load(){
   mine=await db(LIST,{},token);
   const group=(h,l)=>l.length?`<h3>${h}</h3>`+l.map(item).join(''):'';
@@ -254,6 +279,72 @@ $('modList').onclick=async e=>{
     await loadChat();if(!r.length)$('modMsg').textContent='Nie usunięto: sprawdź e-mail w baza-czat.sql.';
   }catch(err){fail(err)}
 };
+/* ogłoszenia i artykuły */
+const POSTS='/rest/v1/wpisy';
+let posts=[],editedPost=null;
+function resetPost(){editedPost=null;$('postForm').reset();$('postCancel').hidden=true}
+async function loadPosts(){
+  try{
+    posts=await db(POSTS+'?select=*&order=created_at.desc&limit=100',{},token);
+    $('postList').innerHTML=posts.map(p=>`<div class="row"><span>${esc(p.tytul)}<br><small>${p.rodzaj==='artykul'?'Artykuł':'Ogłoszenie'} · ${day(p.created_at)}</small></span><span><button data-pedit="${+p.id}" type="button">Edytuj</button> <button data-pdel="${+p.id}" type="button">Usuń</button></span></div>`).join('')||'<p>Nie ma jeszcze wpisów.</p>';
+    $('postMsg').textContent='';
+  }catch(e){$('postMsg').textContent='Nie udało się wczytać. Czy uruchomiłeś baza-todo.sql?'}
+}
+$('news').ontoggle=()=>{if($('news').open)loadPosts()};
+$('postCancel').onclick=resetPost;
+$('postForm').onsubmit=async e=>{
+  e.preventDefault();
+  const obraz=$('postImage').value.trim();
+  if(obraz&&!/^https:\/\//.test(obraz))return $('postMsg').textContent='Adres obrazka musi zaczynać się od https://';
+  try{
+    const r=await db(POSTS+(editedPost?'?id=eq.'+editedPost:''),{method:editedPost?'PATCH':'POST',body:JSON.stringify({rodzaj:$('postKind').value,tytul:$('postTitle').value.trim(),tresc:$('postText').value.trim(),obraz})},token);
+    resetPost();await loadPosts();$('postMsg').textContent=r.length?'Zapisano.':'Nie zapisano: sprawdź e-mail w baza-todo.sql.';
+  }catch(err){fail(err);$('postMsg').textContent='Nie zapisano: '+err.message}
+};
+$('postList').onclick=async e=>{
+  const {pedit,pdel}=e.target.dataset;
+  e.stopPropagation();
+  if(pedit){
+    const p=posts.find(p=>p.id==pedit);editedPost=p.id;
+    $('postKind').value=p.rodzaj;$('postTitle').value=p.tytul;$('postText').value=p.tresc;$('postImage').value=p.obraz||'';
+    $('postCancel').hidden=false;$('postForm').scrollIntoView();
+  }
+  if(pdel&&confirm('Usunąć ten wpis?'))try{await db(POSTS+'?id=eq.'+pdel,{method:'DELETE'},token);await loadPosts()}catch(err){fail(err)}
+};
+/* turnieje z Polski: ukrywanie, poprawianie, limit */
+let plList=[],plCfg=polandConfig();
+function showPoland(){
+  $('plLimit').value=plCfg.limit;
+  $('plList').innerHTML=plList.map(t=>{
+    const v={...t,...plCfg.zmiany[t.id]},hidden=plCfg.ukryte.includes(t.id);
+    return `<div class="row" data-pl="${esc(t.id)}"><span><input class="pn" value="${esc(v.nazwa)}" maxlength="150" aria-label="Nazwa"><input class="pm" value="${esc(v.miejsce)}" maxlength="150" aria-label="Miejsce"><small>${day(t.start)} – ${day(t.koniec)}${hidden?' · UKRYTY':''}</small></span><span><button data-act="save" type="button">Zapisz</button> <button data-act="hide" type="button">${hidden?'Pokaż':'Usuń ze strony'}</button></span></div>`;
+  }).join('')||'<p>Lichess nie ma teraz turniejów z Polski.</p>';
+}
+async function savePoland(){
+  try{
+    const r=await db(SET+'?id=eq.1',{method:'PATCH',body:JSON.stringify({polska:plCfg})},token);
+    $('plMsg').textContent=r.length?'Zapisano.':'Nie zapisano: brak uprawnień.';
+  }catch(e){$('plMsg').textContent=/polska/.test(e.message)?'Uruchom najpierw baza-todo.sql w Supabase.':'Nie zapisano: '+e.message}
+  showPoland();
+}
+$('pl').ontoggle=async()=>{
+  if(!$('pl').open)return;
+  $('plMsg').textContent='Szukam turniejów na Lichess…';
+  try{
+    plCfg=polandConfig((await db(SET+'?select=*&id=eq.1',{},token))[0]?.polska);
+    plList=await lichessPoland();showPoland();$('plMsg').textContent='';
+  }catch(e){$('plMsg').textContent=e.message}
+};
+$('plLimit').onchange=()=>{plCfg.limit=Math.max(0,Math.min(50,+$('plLimit').value||0));savePoland()};
+$('plList').onclick=e=>{
+  const act=e.target.dataset.act,row=e.target.closest('[data-pl]');
+  e.stopPropagation();
+  if(!act||!row)return;
+  const id=row.dataset.pl;
+  if(act==='hide')plCfg.ukryte=plCfg.ukryte.includes(id)?plCfg.ukryte.filter(x=>x!==id):[...plCfg.ukryte,id];
+  else plCfg.zmiany[id]={nazwa:row.querySelector('.pn').value.trim(),miejsce:row.querySelector('.pm').value.trim()};
+  savePoland();
+};
 async function open_(){setToken(token);loadSettings();try{await load()}catch(e){fail(e)}loadTop()}
 $('login').onsubmit=async e=>{
   e.preventDefault();say('Loguję…');
@@ -269,7 +360,13 @@ $('add').onsubmit=async e=>{
 };
 $('cancel').onclick=resetForm;
 $('panel').onclick=async e=>{
-  const {del,star,top,ed,up,down}=e.target.dataset;
+  const {del,star,top,ed,up,down,arch}=e.target.dataset;
+  if(arch){
+    const t=mine.find(t=>t.id==arch);
+    try{await db('/rest/v1/turnieje?id=eq.'+arch,{method:'PATCH',body:JSON.stringify({archiwum:!t.archiwum})},token);say(t.archiwum?'Przywrócono na stronę główną.':'Przeniesiono do archiwum.');await load()}
+    catch(err){if(/archiwum/.test(err.message))say('Baza nie jest jeszcze gotowa na archiwum. Uruchom plik baza-todo.sql w Supabase.');else fail(err)}
+    return;
+  }
   if(up)return move(up,-1);
   if(down)return move(down,1);
   if(ed)return edit(mine.find(t=>t.id==ed));
@@ -282,6 +379,6 @@ $('panel').onclick=async e=>{
 $('logout').onclick=()=>{setToken(null);say('Wylogowano.')};
 if(!ready){$('login').hidden=true;say('Najpierw uzupełnij plik config.js.')}else if(token)open_();
 </script>
-<script src="stopka.js?v=2"></script>
+<script src="stopka.js?v=3"></script>
 </body>
 </html>

@@ -1,4 +1,17 @@
 /* Wczytuje logo, stopkę i autora zapisane w panelu. Gdy się nie uda, zostają napisy z pliku HTML. */
+/* na krótkiej lub wczytującej się stronie stopka zostaje przy dolnej krawędzi */
+(()=>{
+  const f=document.querySelector('.site-footer');
+  if(!f)return;
+  const stick=()=>{
+    if(!f.offsetParent)return;
+    f.style.marginTop='';
+    const gap=document.documentElement.clientHeight-(f.getBoundingClientRect().bottom+scrollY);
+    if(gap>0)f.style.marginTop=parseFloat(getComputedStyle(f).marginTop)+gap+'px';
+  };
+  new ResizeObserver(stick).observe(document.body);
+  addEventListener('resize',stick);
+})();
 (async()=>{
   if(typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
   try{
