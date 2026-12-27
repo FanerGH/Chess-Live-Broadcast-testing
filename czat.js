@@ -30,10 +30,12 @@
     /* zwinięty czat: krótki pasek w rogu, a partie na środku */
     #chatLayout:has(#chat:not([open])){grid-template-columns:minmax(0,1fr)}
     #chatLayout #chat:not([open]){position:fixed;top:auto;right:12px;bottom:12px;width:auto;padding:8px 18px;z-index:9;box-shadow:0 6px 18px #17251f33}
-    #chatLayout:has(#chat:not([open])) #commentary{display:block;max-width:1040px;margin:0 auto 8px}
-    #chatLayout:has(#chat:not([open])) main{flex-direction:column;align-items:center}
-    #chatLayout:has(#chat:not([open])) #boards{flex:none;width:100%;grid-template-columns:repeat(auto-fit,minmax(240px,300px));justify-content:center}
-    #chatLayout:has(#chat:not([open])) #table{flex:none;width:100%;max-width:640px}
+    /* partie i zawodnicy obok siebie, całość na środku i tej samej szerokości */
+    #commentary{display:block;max-width:1040px;margin:0 auto 8px}
+    #chatLayout main{flex-wrap:nowrap}
+    #chatLayout #boards{flex:3 1 0;grid-template-columns:repeat(auto-fit,minmax(240px,330px));justify-content:center}
+    #chatLayout #table{flex:0 0 340px;min-width:0}
+    #chatLayout:has(#chat[open]) main{flex-wrap:wrap}
     #chatLayout:has(#chat:not([open])) #boards>p{grid-column:1/-1;text-align:center}
   }`;
   document.head.append(style);
