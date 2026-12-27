@@ -27,6 +27,14 @@
     #chatLayout #chat{position:sticky;top:12px;margin:0}
     #chatLayout #chatList{height:calc(100vh - 390px);min-height:160px;max-height:none}
     #float:not([style*="left"]){left:8px;right:auto}
+    /* zwinięty czat: krótki pasek w rogu, a partie na środku */
+    #chatLayout:has(#chat:not([open])){grid-template-columns:minmax(0,1fr)}
+    #chatLayout #chat:not([open]){position:fixed;top:auto;right:12px;bottom:12px;width:auto;padding:8px 18px;z-index:9;box-shadow:0 6px 18px #17251f33}
+    #chatLayout:has(#chat:not([open])) #commentary{display:block;max-width:1040px;margin:0 auto 8px}
+    #chatLayout:has(#chat:not([open])) main{flex-direction:column;align-items:center}
+    #chatLayout:has(#chat:not([open])) #boards{flex:none;width:100%;grid-template-columns:repeat(auto-fit,minmax(240px,300px));justify-content:center}
+    #chatLayout:has(#chat:not([open])) #table{flex:none;width:100%;max-width:640px}
+    #chatLayout:has(#chat:not([open])) #boards>p{grid-column:1/-1;text-align:center}
   }`;
   document.head.append(style);
   const el=id=>document.getElementById(id);
