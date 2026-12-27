@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Panel organizatora</title>
+<link rel="icon" type="image/svg+xml" href="logo-w-kamerze.svg">
 <style>
 *{box-sizing:border-box}[hidden]{display:none!important}
 body{margin:0;background:#f4efe4;color:#17251f;font:16px/1.45 system-ui,sans-serif}
@@ -38,7 +39,7 @@ h3{font-size:14px;margin:14px 0 4px;color:#66726b}button:disabled{opacity:.35;cu
 .site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
 body{overflow-x:clip}body.obs .site-footer{display:none}
 </style>
-<script src="motyw.js"></script>
+<script src="motyw.js?v=2"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html">← Strona główna</a><h1>Panel organizatora</h1></div></header>
@@ -98,7 +99,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     </nav>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="db.js"></script>
@@ -272,6 +273,6 @@ $('panel').onclick=async e=>{
 $('logout').onclick=()=>{setToken(null);say('Wylogowano.')};
 if(!ready){$('login').hidden=true;say('Najpierw uzupełnij plik config.js.')}else if(token)open_();
 </script>
-<script src="stopka.js"></script>
+<script src="stopka.js?v=2"></script>
 </body>
 </html>

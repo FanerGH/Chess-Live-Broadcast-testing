@@ -31,7 +31,6 @@
     #chatLayout:has(#chat:not([open])){grid-template-columns:minmax(0,1fr)}
     #chatLayout #chat:not([open]){position:fixed;top:auto;right:12px;bottom:12px;width:auto;padding:8px 18px;z-index:9;box-shadow:0 6px 18px #17251f33}
     /* partie i zawodnicy obok siebie, całość na środku i tej samej szerokości */
-    #commentary{display:block;max-width:1040px;margin:0 auto 8px}
     #chatLayout main{flex-wrap:nowrap}
     #chatLayout #boards{flex:3 1 0;grid-template-columns:repeat(auto-fit,minmax(240px,330px));justify-content:center}
     #chatLayout #table{flex:0 0 340px;min-width:0}
