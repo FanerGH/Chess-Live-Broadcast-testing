@@ -16,7 +16,19 @@
       <button>Wyślij</button>
     </form>
     <p id="chatMsg"></p><small>Czat jest publiczny. Nie podawaj swoich danych.</small>`;
-  document.querySelector('.site-footer').before(box);
+  /* komputer: czat w kolumnie po prawej; telefon: pod partiami */
+  const layout=document.createElement('div'),content=document.createElement('div'),style=document.createElement('style');
+  layout.id='chatLayout';
+  content.append(...[...document.body.children].filter(e=>!e.matches('header,script,.site-footer,#float')));
+  layout.append(content,box);
+  document.querySelector('.site-footer').before(layout);
+  style.textContent=`@media (min-width:1000px){
+    #chatLayout{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;align-items:start}
+    #chatLayout #chat{position:sticky;top:12px;margin:0}
+    #chatLayout #chatList{height:calc(100vh - 270px);min-height:160px;max-height:none}
+    #float:not([style*="left"]){left:8px;right:auto}
+  }`;
+  document.head.append(style);
   const el=id=>document.getElementById(id);
   try{el('chatNick').value=localStorage.getItem('chatNick')||''}catch(e){}
   async function api(path,opt={}){
