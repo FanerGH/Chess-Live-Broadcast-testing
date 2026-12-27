@@ -1,20 +1,3 @@
-Kiedy jest ta nakładka z komentarzem po lewej to ma nie przesuwać szachownicy tylko ma być jakby "nad nią"
+Dodać więcej efektów dźwiękowych (jak jest mat to wesoły dźwięk, przy szachu inny dźwięk niż zwykłym ruchu)
 
-Przycisk "Wyczyść" wraca również do aktualnej pozycji po manualnym zmienieniu pozycji
-
-Wrzucić stockfisha 19 na bazę danych i każdą aktualnie oglądaną partię analizuje dokładnie
-
-Kiedy partia jest wygrana przez zawodnika jest animacja. Rozpada się król osoby przegranej. Po prawej stronie przy przy rogu zawodnika wygranego pojawia się korona. Po prawej stronie przy rogu zawodnika przegranego powiewa biała flaga(albo po prostu się pojawia)
-Animacje mają nie przesuwać szachownicy i pojawiają się tylko przy oglądaniu ostatniego ruchu partii (w widoku przybliżenia partii).
-
-Na stronie głównej dodaj zakładkę "Turnieje w Polsce" i w tej zakładce automatycznie pojawiają się turnieje z lichessa z polski (stacjonarne, nie online). Można je usunąć z panelu organizatora, bądź ograniczyć ich ilość i edytować.
-
-Na każdej stronie ma być tak, że gdy strona jest pusta lub się wczytuje to stopka przywiera do spodu
-
-Dodać możliwość wstawiania ogłoszeń na stronie głównej i aktualności
-
-Dodać możliwość wstawiania artykułów (aktualności)
-
-Kiedy nie ma rundy aktywnej, pobierz informacje kiedy jest będzie następna runda, jeśli jest to za więcej jak 2 godziny podaj na stronie głównej że turniej nie "trwa" tylko "jutro"
-
-Kiedy turniej się zakończy w panelu administratora daj wykrzyknik (żeby usunąć) i usuń turniej po 24h od zakończenia (automatycznie). Dodaj opcję (w panelu administratora) aby przenieść turniej do archiwum (oddzielna strona internetowa) i nie usuwać go automatycznie
+Dodać opcję aby manualnie dodawać turnieje do Turnieje w Polsce
