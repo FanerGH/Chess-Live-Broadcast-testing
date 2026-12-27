@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Transmisja szachowa</title>
+<link rel="icon" type="image/svg+xml" href="logo-w-kamerze.svg">
 <style>
 *{box-sizing:border-box}
 body{margin:0;padding:16px;background:#161b22;color:#e6edf3;font:15px system-ui,sans-serif}
@@ -42,7 +43,7 @@ body.one #single{display:block} body.one main,body.one #tools,body.one #setup{di
 #graph{width:100%;height:80px;background:#0d1117;display:none;margin-top:8px}
 #single button.on{background:#238636}
 #commentary,#round{max-width:100%;font:inherit;padding:9px;border-radius:6px;border:1px solid #444c56;background:#0d1117;color:inherit}
-#commentary{width:100%;margin-bottom:8px}#pairings{margin-top:16px}body.one #pairings,body.one #pgnAll,body.obs #pairings,body.obs #pgnAll,body.obs #commentary{display:none}
+#comm{display:flex;gap:8px;flex-wrap:wrap;align-items:center;max-width:1040px;margin:0 auto 8px}#commentary{flex:1 1 220px;width:auto;min-width:0}#comm button{margin:0}#comm button[hidden]{display:none}body.one #comm{max-width:560px}#pairings{margin-top:16px}body.one #pairings,body.one #pgnAll,body.obs #pairings,body.obs #pgnAll,body.obs #comm{display:none}
 #float{position:fixed;right:8px;bottom:8px;width:240px;z-index:10;background:#000;border-radius:8px;box-shadow:0 4px 18px #000a}
 #float[hidden]{display:none}
 #floatBar,#floatSize{cursor:move;touch-action:none;user-select:none;padding:6px 8px;font-size:13px;color:#9da7b3}
@@ -93,9 +94,10 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 #single #sound{margin:0;padding:4px 8px;line-height:0}#sound svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 #nav{display:flex;flex-wrap:wrap;gap:4px;align-items:center}#single #nav button{margin:6px 0 0;padding:8px 11px}#single #nav #pgnOne{margin-left:auto}
 @media (hover:hover) and (pointer:fine){#single #arrowBtn{display:none}}
+#single.nobar #bar{display:none}#single.nobar :is(#topRow,#bottom,#nav,#camTop,#camBottom){margin-left:0}
 /* oceny ruchów */
 .sq{position:relative}.badge{position:absolute;top:1px;right:1px;min-width:42cqw;height:42cqw;padding:0 3cqw;border-radius:99px;display:flex;align-items:center;justify-content:center;font:700 26cqw/1 system-ui,sans-serif;font-style:normal;color:#fff;box-shadow:0 1px 3px #0008;z-index:1}
-.g1{--g:#0f9d9a}.g2{--g:#d9362b}.g3{--g:#e8772e}.g4{--g:#b8860b}.badge{background:var(--g)}
+.g1{--g:#0f9d9a}.g2{--g:#d9362b}.badge{background:var(--g)}
 #moves span[class*=g]{color:var(--g);font-weight:700}#moves span.on[class*=g]{color:#fff}#grade{font-weight:700;color:var(--g);min-height:1.4em;margin:8px 0 0}#progress{color:#66726b}
 #obsOne,#obsTable{font-size:13px}
 /* nakładka OBS w stylu strony, na przezroczystym tle */
@@ -108,7 +110,7 @@ body.obs #table{padding:4px 14px 10px}body.obs #table h2{font:700 20px Georgia,s
 body.obs #tools,body.obs #home{display:none}
 body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{display:none}
 </style>
-<script src="motyw.js"></script>
+<script src="motyw.js?v=2"></script>
 </head>
 <body>
 <header><a id="home" href="index.html">← Wszystkie turnieje</a>
@@ -151,7 +153,7 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
   <div id="moves"></div>
   <a id="lichess" target="_blank" rel="noopener">Otwórz tę pozycję w analizie Lichess</a>
 </div>
-<input id="commentary" type="url" placeholder="Komentarz na żywo: wklej link z YouTube" aria-label="Link do transmisji z komentarzem"><button id="floatShow" type="button" hidden>Pokaż okno z komentarzem</button>
+<div id="comm"><input id="commentary" type="url" placeholder="Komentarz na żywo: wklej link z YouTube" aria-label="Link do transmisji z komentarzem"><button id="floatShow" type="button" hidden>Pokaż okno z komentarzem</button></div>
 <div id="float" hidden>
   <div id="floatBar">⠿ Komentarz</div><button id="floatX" type="button" aria-label="Wyłącz okno">✕</button>
   <div id="tv" class="cam"></div><div id="floatSize" title="Zmień rozmiar">◢</div>
@@ -171,7 +173,7 @@ body.obs.tabela{max-width:640px}body.obs.tabela #boards,body.obs.partia #table{d
     </nav>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
 </footer>
 <script>
 /* --- odtwarzanie pozycji z notacji SAN --- */
@@ -472,7 +474,10 @@ function renderTable(boards){
 }
 
 /* --- widok jednej partii i analiza --- */
-const SF='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+/* Stockfish 19 (wersja lekka, ok. 2 MB); starszy tylko wtedy, gdy nowy się nie uruchomi */
+const SF='https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-lite-single';
+const SF_OLD='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
+let engineName='Stockfish';
 let view=null;
 const viewId=()=>(location.hash.match(/^#p=([A-Za-z0-9]{8})$/)||[])[1];
 const name=i=>'abcdefgh'[i&7]+(8-(i>>3));
@@ -533,13 +538,29 @@ function pgnGame(pgn,key){
 
 /* silnik */
 let sf=null,busy=false,wanted='',current='',pvs=[];
-const newWorker=()=>new Worker(URL.createObjectURL(new Blob([`importScripts('${SF}')`],{type:'text/javascript'})));
+const blobUrl=code=>URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
+function newWorker(onmessage,onerror){
+  let w,ready=false,timer=0;
+  const sent=[];
+  const start=old=>{
+    /* plik .wasm leży obok silnika na unpkg, a nie przy naszej stronie */
+    const wasm=SF+'.wasm';
+    w=old?new Worker(blobUrl(`importScripts('${SF_OLD}')`)):new Worker(blobUrl(`const f=self.fetch.bind(self);self.fetch=(u,o)=>{const s=String(u.url||u);return f(s.startsWith('blob:')||s.includes('.wasm')?'${wasm}':u,o)};importScripts('${SF}.js')`)+'#'+encodeURIComponent(wasm));
+    w.onmessage=e=>{
+      const l=String(e.data);
+      if(l.startsWith('id name '))engineName=(l.slice(8).match(/Stockfish[ .\w]*?\d+/)||['Stockfish'])[0];
+      if(l==='uciok'){ready=true;clearTimeout(timer)}
+      onmessage(e);
+    };
+    w.onerror=e=>{e.preventDefault?.();if(old||ready)onerror?.();else fallback()};
+  };
+  const fallback=()=>{clearTimeout(timer);w.terminate();start(true);sent.forEach(m=>w.postMessage(m))};
+  try{start(false);timer=setTimeout(fallback,30000)}catch(e){console.warn(e);start(true)}
+  return {postMessage(m){if(!ready)sent.push(m);w.postMessage(m)}};
+}
 function engine(){
   if(sf)return;
-  sf=newWorker();
-  background();
-  sf.onerror=()=>{$('eval').textContent='Nie udało się uruchomić Stockfisha. Użyj analizy na Lichess.'};
-  sf.onmessage=e=>{
+  sf=newWorker(e=>{
     const l=String(e.data);
     if(l.startsWith('bestmove')){
       busy=false;
@@ -553,7 +574,8 @@ function engine(){
     const [,depth,n,kind,val,pv]=m,v=+val*(current.split(' ')[1]==='w'?1:-1);
     pvs[n-1]={depth,score:kind==='mate'?(v<0?'-M':'M')+Math.abs(v):(v>0?'+':'')+(v/100).toFixed(2),moves:pv.split(' ').slice(0,6)};
     showEngine();drawEval();
-  };
+  },()=>{$('eval').textContent='Nie udało się uruchomić Stockfisha. Użyj analizy na Lichess.'});
+  background();
   sf.postMessage('uci');sf.postMessage('setoption name MultiPV value 3');
 }
 function analyse(){
@@ -566,7 +588,7 @@ function analyse(){
 }
 function showEngine(){
   if(!pvs[0])return;
-  $('eval').textContent=`Ocena: ${pvs[0].score} (głębokość ${pvs[0].depth}, plus = lepiej dla białych)`;
+  $('eval').textContent=`Ocena: ${pvs[0].score} (${engineName}, głębokość ${pvs[0].depth}, plus = lepiej dla białych)`;
   $('lines').innerHTML=pvs.map(p=>`<li><b>${p.score}</b> ${p.moves.map(m=>esc(m.slice(0,2)+'–'+m.slice(2))).join(', ')}</li>`).join('');
   drawArrows();
 }
@@ -576,8 +598,7 @@ let sfb=null,job='',jobScore=0;
 const quick=new Map(),bests=new Map();
 const finalScore=pos=>attacked(pos.b,pos.b.indexOf(pos.white?'K':'k'),!pos.white)?(pos.white?-10000:10000):0;
 function background(){
-  sfb=newWorker();
-  sfb.onmessage=e=>{
+  sfb=newWorker(e=>{
     const l=String(e.data),s=l.match(/ score (cp|mate) (-?\d+)(?! (?:lower|upper)bound)/);
     if(s)jobScore=(s[1]==='mate'?Math.sign(+s[2])*10000:+s[2])*(job.split(' ')[1]==='w'?1:-1);
     if(!l.startsWith('bestmove')||!job)return;
@@ -585,7 +606,7 @@ function background(){
     if(!evals.has(job))evals.set(job,jobScore);
     job='';
     if(view)draw();
-  };
+  });
   sfb.postMessage('uci');
 }
 function pump(){
@@ -600,7 +621,7 @@ function pump(){
   $('progress').textContent=left>1?`Oceniam ruchy… zostało ${left}`:'';
   if(job||!next)return;
   job=next;jobScore=0;
-  sfb.postMessage('position fen '+job);sfb.postMessage('go depth 12');
+  sfb.postMessage('position fen '+job);sfb.postMessage('go depth 14');
 }
 
 /* ekran */
@@ -709,7 +730,7 @@ function setCam(box,n){
     box.append(a);return;
   }
   const f=document.createElement('iframe');
-  f.src=src;f.title='Kamera: '+n;f.allow='autoplay; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';
+  f.src=src;f.title='Kamera: '+n;f.allow='autoplay; fullscreen';f.referrerPolicy='strict-origin-when-cross-origin';f.allowFullscreen=true;
   box.append(f);
 }
 /* aktualizuje karty w miejscu; kolejność ustawia CSS, bo przenoszenie ramki ją przeładowuje */
@@ -789,13 +810,14 @@ function opening(line,ply){
 const evals=new Map();
 const legalAny=pos=>pos.b.some((p,f)=>p&&isWhite(p)===pos.white&&pos.b.some((_,t)=>userMove(pos,f,t)));
 const chance=cp=>100/(1+Math.exp(-0.00368208*cp));
-const GRADES={'!!':['g1','Genialny ruch'],'??':['g2','Podstawka'],'?':['g3','Błąd'],'?!':['g4','Niedokładność']};
+const GRADES={'!!':['g1','Genialny ruch'],'??':['g2','Podstawka']};
 const VALUE={p:1,n:3,b:3,r:5,q:9,k:100};
 function mark(ply){
+  if(ustawienia.get('oceny')===false)return '';
   const a=quick.get(toFen(view.line[ply-1])),b=quick.get(toFen(view.line[ply]));
   if(a===undefined||b===undefined)return '';
   const loss=(chance(a)-chance(b))*(view.line[ply-1].white?1:-1);
-  return loss>=30?'??':loss>=20?'?':loss>=10?'?!':brilliant(ply,loss,a,b)?'!!':'';
+  return loss>=30?'??':brilliant(ply,loss,a,b)?'!!':'';
 }
 /* genialny: najlepszy ruch silnika, który oddaje materiał (figurę lub jakość), a pozycja nie była już wygrana */
 function brilliant(ply,loss,a,b){
@@ -827,7 +849,7 @@ function drawArrows(){
   const head=(id,color)=>`<marker id="${id}" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="${color}"/></marker>`;
   const line=([f,t],color,marker,width,opacity)=>{const [a,b]=at(f),[c,d]=at(t);return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${color}" stroke-width="${width}" opacity="${opacity}" marker-end="url(#${marker})"/>`};
   /* niebieskie: najlepsze ruchy silnika, najlepszy najgrubszy */
-  const engineMoves=current===toFen(shown())?pvs.filter(Boolean).map(p=>[sq(p.moves[0].slice(0,2)),sq(p.moves[0].slice(2,4))]):[];
+  const engineMoves=current===toFen(shown())?pvs.filter(Boolean).slice(0,ustawienia.get('strzalki')).map(p=>[sq(p.moves[0].slice(0,2)),sq(p.moves[0].slice(2,4))]):[];
   $('arrows').innerHTML='<defs>'+head('head','#15a34a')+head('headBest','#1d6fe0')+'</defs>'
     +engineMoves.map((m,i)=>line(m,'#1d6fe0','headBest',[.18,.1,.07][i],[.85,.55,.4][i])).reverse().join('')
     +arrows.map(m=>line(m,'#15a34a','head',.17,.85)).join('');
@@ -913,7 +935,8 @@ function showFloat(on){
 }
 function placeFloat(x,y,w){
   const el=$('float'),vw=document.documentElement.clientWidth;
-  w=Math.max(160,Math.min(w,vw,720));
+  /* jedyna granica to rozmiar ekranu */
+  w=Math.max(160,Math.min(w,vw,(innerHeight-70)*16/9));
   el.style.width=w+'px';
   const h=el.offsetHeight||w*9/16+60;
   Object.assign(el.style,{left:Math.max(0,Math.min(x,vw-w))+'px',top:Math.max(0,Math.min(y,innerHeight-h))+'px',right:'auto',bottom:'auto'});
@@ -936,14 +959,22 @@ function setupExtra(){
   setInterval(tick,1000);
   const speaker=()=>{
     const s=$('sound');
-    s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${audio?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M4 4l16 16"/>'}</svg>`;
-    s.title=s.ariaLabel=audio?'Wycisz dźwięk ruchów':'Włącz dźwięk ruchów';
+    s.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/>${ustawienia.get('dzwiek')?'<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>':'<path d="M4 4l16 16"/>'}</svg>`;
+    s.title=s.ariaLabel=ustawienia.get('dzwiek')?'Wycisz dźwięk ruchów':'Włącz dźwięk ruchów';
   };
-  speaker();
-  $('sound').onclick=()=>{
-    if(audio){audio.close();audio=null}else{audio=new AudioContext();click()}
+  /* przeglądarka pozwala włączyć dźwięk dopiero po dotknięciu strony */
+  const syncSound=()=>{
+    const on=ustawienia.get('dzwiek');
+    if(on&&!audio&&navigator.userActivation?.hasBeenActive!==false)audio=new AudioContext();
+    if(!on&&audio){audio.close();audio=null}
     speaker();
   };
+  syncSound();
+  addEventListener('pointerdown',()=>{if(ustawienia.get('dzwiek')&&!audio){audio=new AudioContext();speaker()}});
+  $('sound').onclick=()=>{ustawienia.set('dzwiek',!ustawienia.get('dzwiek'));click()};
+  const bar=()=>$('single').classList.toggle('nobar',!ustawienia.get('pasek'));
+  bar();
+  addEventListener('ustawienia',()=>{syncSound();bar();if(view)draw()});
   $('obsOne').onclick=e=>copyObs(e.target,'partia',view.id);$('obsTable').onclick=e=>copyObs(e.target,'tabela');
   $('arrowBtn').onclick=()=>{arrowMode=!arrowMode;arrowFrom=null;drawArrows()};
   $('arrowClear').onclick=()=>{arrows=[];drawArrows()};
@@ -1035,7 +1066,7 @@ if(typeof document!=='undefined'){
 }
 </script>
 <script src="config.js"></script>
-<script src="stopka.js"></script>
-<script src="czat.js?v=4"></script>
+<script src="stopka.js?v=2"></script>
+<script src="czat.js?v=5"></script>
 </body>
 </html>

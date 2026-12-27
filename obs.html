@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nakładka do OBS</title>
+<link rel="icon" type="image/svg+xml" href="logo-w-kamerze.svg">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4efe4;color:#17251f;font:16px/1.55 system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+header{background:#3576bd;color:#fff;padding:52px 0 56px;position:relative;overflow:hidden}
+header .wrap{position:relative;z-index:1}header a{color:#fff}
+h1{font:700 clamp(28px,7vw,44px)/1.1 Georgia,serif;margin:10px 0 0}
+main{margin-top:-32px;position:relative;z-index:2}
+.guide{background:#fffdf8;border:1px solid #e3dbc9;border-radius:16px;padding:18px 20px;margin-bottom:14px}
+h2{font:700 21px Georgia,serif;margin:0 0 8px}
+ol,ul{margin:0;padding-left:22px}li{margin:6px 0}
+code{background:#8884;border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+.site-footer{margin:40px 0 0;padding:32px max(20px,calc(50vw - 500px)) 20px;background:#111;color:#ddd;font:14px/1.6 system-ui,sans-serif;text-align:left}
+.site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
+.site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
+.site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
+body{overflow-x:clip}body.obs .site-footer{display:none}
+</style>
+<script src="motyw.js?v=2"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html">← Wszystkie turnieje</a><h1>Jak dodać nakładkę do OBS</h1></div></header>
+<main class="wrap">
+  <section class="guide">
+    <h2>1. Skopiuj link nakładki</h2>
+    <ul>
+      <li><b>Jedna partia:</b> otwórz turniej, kliknij partię i wybierz „Kopiuj link nakładki OBS dla tej partii” pod szachownicą.</li>
+      <li><b>Tabela zawodników:</b> na liście partii wybierz „Kopiuj link tabeli do OBS”.</li>
+    </ul>
+  </section>
+  <section class="guide">
+    <h2>2. Dodaj źródło w OBS</h2>
+    <ol>
+      <li>W okienku <b>Źródła</b> kliknij <b>+</b> i wybierz <b>Przeglądarka</b>.</li>
+      <li>Nazwij źródło, np. „Szachownica”, i kliknij <b>OK</b>.</li>
+      <li>W polu <b>Adres URL</b> wklej skopiowany link.</li>
+      <li>Ustaw <b>Szerokość</b> 660 i <b>Wysokość</b> 820 (dla tabeli 660 i 900).</li>
+      <li>Kliknij <b>OK</b>, a potem przeciągnij i przeskaluj nakładkę na podglądzie.</li>
+    </ol>
+  </section>
+  <section class="guide">
+    <h2>Dobrze wiedzieć</h2>
+    <ul>
+      <li>Tło nakładki jest przezroczyste.</li>
+      <li>Ciemna wersja: włącz ciemny tryb na stronie przed skopiowaniem linku albo dopisz na końcu <code>&amp;motyw=ciemny</code>.</li>
+      <li>Ruchy i zegary aktualizują się same.</li>
+      <li>Link partii dotyczy tej jednej partii. W następnej rundzie skopiuj nowy.</li>
+      <li>Gdy obraz stoi albo wygląda po staremu, otwórz właściwości źródła i kliknij <b>Odśwież pamięć podręczną bieżącej strony</b>.</li>
+      <li>Nakładka działa z adresu strony w internecie, nie z pliku na dysku.</li>
+    </ul>
+  </section>
+</main>
+<footer class="site-footer">
+  <div class="cols">
+    <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
+    <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <nav aria-label="Linki w stopce">
+      <a href="#">Strona 1</a>
+      <a href="#">Strona 2</a>
+      <a href="#">Strona 3</a>
+      <a href="#">Strona 4</a>
+      <a href="#">Strona 5</a>
+    </nav>
+    </div>
+  </div>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a> · <a href="obs.html">Jak dodać nakładkę do OBS</a></p>
+</footer>
+<script src="config.js"></script>
+<script src="stopka.js?v=2"></script>
+</body>
+</html>

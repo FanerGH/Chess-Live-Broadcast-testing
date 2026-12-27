@@ -12,7 +12,9 @@
     if(u.copyright)q('.site-footer .copy span').textContent=u.copyright;
     const links=(u.linki||[]).filter(l=>l.nazwa&&/^(https?:\/\/|mailto:)/i.test(l.url));
     if(links.length)q('.site-footer nav').replaceChildren(...links.map(l=>Object.assign(document.createElement('a'),{textContent:l.nazwa,href:l.url})));
-    const logo=q('.logo');
+    const logo=q('.logo'),icon=q('link[rel="icon"]');
+    /* logo z panelu także na karcie przeglądarki */
+    if(icon&&/^data:image\/png;base64,/.test(u.logo)){icon.type='image/png';icon.href=u.logo}
     if(logo&&/^data:image\/png;base64,/.test(u.logo))logo.replaceWith(Object.assign(document.createElement('img'),{className:'logo',src:u.logo,alt:u.nazwa||'Logo'}));
   }catch(e){console.warn(e)}
 })();
