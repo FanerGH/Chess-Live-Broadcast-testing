@@ -31,8 +31,11 @@ async function lichessPoland(){
   return list;
 }
 /* ustawienia organizatora: ukryte turnieje, poprawione nazwy, limit */
-const polandConfig=c=>({limit:c?.limit??8,ukryte:c?.ukryte||[],zmiany:c?.zmiany||{}});
-function polandView(list,cfg){
+const polandConfig=c=>({limit:c?.limit??8,ukryte:c?.ukryte||[],zmiany:c?.zmiany||{},dodane:c?.dodane||[]});
+function polandView(list,cfg,now=Date.now()){
   const c=polandConfig(cfg);
-  return list.filter(t=>!c.ukryte.includes(t.id)).slice(0,c.limit).map(t=>({...t,...c.zmiany[t.id]}));
+  const found=list.filter(t=>!c.ukryte.includes(t.id)).slice(0,c.limit).map(t=>({...t,...c.zmiany[t.id]}));
+  /* dodane ręcznie nie liczą się do limitu i znikają po dacie końca */
+  const own=c.dodane.filter(t=>t.koniec>=now).map(t=>({...t,reczny:true}));
+  return [...found,...own].sort((a,b)=>a.start-b.start);
 }

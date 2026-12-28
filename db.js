@@ -16,6 +16,10 @@ const kind=l=>l.includes('/broadcast/')?'Transmisja':l.includes('/swiss/')?'Szwa
 const norm=s=>String(s||'').toLowerCase().replace(/ł/g,'l').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 const day=v=>new Date(v).toLocaleDateString('pl-PL',{day:'numeric',month:'long',year:'numeric'});
 const when=t=>t.start_at?[...new Set([t.start_at,t.koniec_at].filter(Boolean).map(day))].join(' – '):'';
-const card=(t,state='')=>`<a class="card" href="turniej.html?t=${encodeURIComponent(t.link)}"><span class="tags"><span class="tag">${kind(t.link)}</span>${state?`<span class="tag state">${esc(state)}</span>`:''}</span><b>${esc(t.nazwa)}</b>${when(t)||t.miejsce?`<span class="meta">${esc([when(t),t.miejsce].filter(Boolean).join(' · '))}</span>`:''}${t.opis?`<span class="desc">${esc(t.opis)}</span>`:''}<span class="go">Oglądaj →</span></a>`;
+/* own: turniej dopisany ręcznie, który nie musi mieć transmisji ani nawet linku */
+const card=(t,state='',own=false)=>{
+  const inside=!own||/^https:\/\/lichess\.org\//.test(t.link),el=t.link?'a':'div';
+  const href=!t.link?'':inside?` href="turniej.html?t=${encodeURIComponent(t.link)}"`:` href="${esc(t.link)}" target="_blank" rel="noopener"`;
+  return `<${el} class="card"${href}><span class="tags"><span class="tag">${inside&&t.link?kind(t.link):'Turniej'}</span>${state?`<span class="tag state">${esc(state)}</span>`:''}</span><b>${esc(t.nazwa)}</b>${when(t)||t.miejsce?`<span class="meta">${esc([when(t),t.miejsce].filter(Boolean).join(' · '))}</span>`:''}${t.opis?`<span class="desc">${esc(t.opis)}</span>`:''}${t.link?`<span class="go">${inside?'Oglądaj':'Strona turnieju'} →</span>`:''}</${el}>`};
 /* zakończony dawniej niż dobę temu i nieprzeniesiony do archiwum (działa dopiero po dodaniu kolumny archiwum) */
 const expired=t=>'archiwum' in t&&!t.archiwum&&Date.parse(t.koniec_at)+86400000<Date.now();
