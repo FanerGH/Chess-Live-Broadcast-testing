@@ -4,4 +4,4 @@ Szachownica ma mieć podpisane pola (na dole a b c d w f g h, a z lewej strony l
 
 Jeśli ktoś wyszukuje turniej, którego nie ma na stronie, pobieramy informacje z Lichess czy taki turniej o tej samej (lub podobnej) nazwie istnieje i automatycznie dodajemy go do "Pozostałe turnieje"
 
-Przygotować angielską wersję strony, wtedy komentarz globalny będzie ustalany oddzielnie dla wersji polskie i oddzielnie dla angielskiej
+Przygotować angielską wersję strony, wtedy komentarz globalny będzie ustalany oddzielnie dla wersji polskie i oddzielnie dla angielskiej, czat również będzie w wersji angielskiej i polskiej (czat można przełączać niezależnie od wersji językowych strony)
