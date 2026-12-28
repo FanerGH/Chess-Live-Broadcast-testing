@@ -73,6 +73,7 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
     <button id="save">Dodaj</button> <button id="cancel" type="button" hidden>Anuluj edycję</button>
   </form>
   <section class="box"><h2>Twoje turnieje</h2><div id="mine"></div></section>
+  <section class="box"><h2>Archiwum</h2><div id="arch"></div></section>
   <section class="box"><h2>Teraz popularne na Lichess</h2><div id="top"></div></section>
   <details class="box" id="look"><summary>Wygląd strony: logo, stopka, autor</summary>
     <form id="settings">
@@ -153,13 +154,15 @@ const item=(t,i,list)=>`<div class="row"><span>${esc(t.nazwa)}${warning(t)}</spa
 async function load(){
   mine=await db(LIST,{},token);
   const group=(h,l)=>l.length?`<h3>${h}</h3>`+l.map(item).join(''):'';
-  $('mine').innerHTML=group('★ Popularne',mine.filter(t=>t.popularny))+group('Pozostałe',mine.filter(t=>!t.popularny))||'<p>Jeszcze nic tu nie ma.</p>';
+  const active=mine.filter(t=>!t.archiwum),old=mine.filter(t=>t.archiwum);
+  $('mine').innerHTML=group('★ Popularne',active.filter(t=>t.popularny))+group('Pozostałe',active.filter(t=>!t.popularny))||'<p>Jeszcze nic tu nie ma.</p>';
+  $('arch').innerHTML=old.map(item).join('')||'<p>Archiwum jest puste.</p>';
 }
 /* przesuwa turniej o jedno miejsce w jego sekcji i zapisuje numery */
 let moving=false;
 async function move(id,step){
   if(moving)return;
-  const t=mine.find(t=>t.id==id),group=mine.filter(x=>x.popularny===t.popularny),i=group.indexOf(t),other=group[i+step];
+  const t=mine.find(t=>t.id==id),group=mine.filter(x=>!x.archiwum===!t.archiwum&&(t.archiwum||x.popularny===t.popularny)),i=group.indexOf(t),other=group[i+step];
   if(!other)return;
   moving=true;say('Zapisuję kolejność…');
   [group[i],group[i+step]]=[other,t];

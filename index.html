@@ -155,14 +155,33 @@ function render(){
   }
   const shown=all.filter(t=>!t.archiwum&&!expired(t));
   const list=shown.filter(t=>norm(t.nazwa).includes(query)&&(filter==='Wszystkie'||kind(t.link)===filter));
-  $('list').innerHTML=grid('Popularne',list.filter(t=>t.popularny).map(t=>card(t,state(t))),'featured')+grid('Pozostałe turnieje',list.filter(t=>!t.popularny).map(t=>card(t,state(t))));
-  $('msg').textContent=!loaded?'Ładuję turnieje…':list.length?'':shown.length?'Żaden turniej nie pasuje do wyszukiwania.':'Nie ma jeszcze turniejów. Zajrzyj wkrótce.';
+  const found=extra.q===$('q').value.trim()&&filter!=='Arena'&&filter!=='Szwajcar'&&filter!=='Partia'?extra.list.filter(t=>!all.some(a=>a.link.includes(t.id))):[];
+  $('list').innerHTML=grid('Popularne',list.filter(t=>t.popularny).map(t=>card(t,state(t))),'featured')+grid('Pozostałe turnieje',[...list.filter(t=>!t.popularny).map(t=>card(t,state(t))),...found.map(t=>card(t,'Z Lichess'))]);
+  $('msg').textContent=!loaded?'Ładuję turnieje…':list.length||found.length?'':shown.length?'Żaden turniej nie pasuje do wyszukiwania.':'Nie ma jeszcze turniejów. Zajrzyj wkrótce.';
   const kinds=[...new Set(shown.map(t=>kind(t.link)))];
   $('chips').hidden=kinds.length<2;
   $('chips').innerHTML=['Wszystkie',...kinds].map(k=>`<button type="button" aria-pressed="${k===filter}">${k}</button>`).join('');
 }
 function show(name){tab=name;history.replaceState(null,'',name?'#'+name:location.pathname+location.search);render();if(tab==='polska')loadPoland()}
-$('q').oninput=render;
+/* czego nie ma na stronie, szukamy na Lichess i pokazujemy w „Pozostałe turnieje” */
+let extra={q:'',list:[]},searchTimer=0;
+function searchLichess(){
+  clearTimeout(searchTimer);
+  const q=$('q').value.trim();
+  if(tab||q.length<3||q===extra.q)return;
+  searchTimer=setTimeout(async()=>{
+    try{
+      const r=await fetch('https://lichess.org/api/broadcast/search?q='+encodeURIComponent(q),{headers:{Accept:'application/json'}});
+      if(!r.ok)return;
+      const list=((await r.json()).currentPageResults||[]).filter(x=>x.tour?.id).slice(0,9).map(({tour})=>({id:tour.id,nazwa:tour.name,miejsce:tour.info?.location||'',
+        start_at:tour.dates?.[0]?new Date(tour.dates[0]).toISOString():null,koniec_at:tour.dates?.[0]?new Date(tour.dates[1]||tour.dates[0]).toISOString():null,
+        link:`https://lichess.org/broadcast/${tour.slug||'turniej'}/${tour.id}`}));
+      if($('q').value.trim()!==q)return;
+      extra={q,list};render();
+    }catch(e){console.warn(e)}
+  },500);
+}
+$('q').oninput=()=>{render();searchLichess()};
 $('tabs').onclick=e=>{if(e.target.dataset.tab!==undefined)show(e.target.dataset.tab)};
 $('chips').onclick=e=>{if(e.target.tagName==='BUTTON'){filter=e.target.textContent;render()}};
 addEventListener('hashchange',()=>show(location.hash.slice(1)));
