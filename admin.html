@@ -42,6 +42,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 .warn{display:block;color:#c0362a;font-weight:700;font-size:14px}
 select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc9;background:#fff;color:#17251f;width:100%;margin:0 0 10px}
 #plList .row input{margin:0 0 6px;width:100%}#plList .row span:first-child{flex:1 1 260px}#plLimit{width:90px}
+.ru{width:100%;border-collapse:collapse}.ru td{padding:3px 6px;overflow-wrap:anywhere}.ru td:last-child{text-align:right;white-space:nowrap}.ru .bar{width:65%}.ru .bar i{display:block;height:10px;border-radius:5px;background:#3576bd}
 </style>
 <script src="motyw.js?v=4"></script>
 </head>
@@ -96,6 +97,11 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
     </form>
     <p id="postMsg"></p><div id="postList"></div>
   </details>
+  <details class="box" id="ru"><summary>Ruch na stronie</summary>
+    <label>Okres <select id="ruDays"><option value="7">7 dni</option><option value="30">30 dni</option><option value="90">90 dni</option></select></label>
+    <p id="ruMsg"></p><div id="ruOut"></div>
+    <p><small>Liczone są wejścia na opublikowaną stronę (bez GitHub Pages i nakładek OBS). Ta przeglądarka nie jest liczona.</small></p>
+  </details>
   <details class="box" id="pl"><summary>Turnieje w Polsce</summary>
     <form id="plAdd">
       <p>Dodaj turniej ręcznie. Zniknie ze strony sam po dacie końca.</p>
@@ -141,7 +147,7 @@ let token=null;
 try{token=sessionStorage.getItem('token')}catch(e){}
 let mine=[],top10=[];
 const say=m=>$('msg').textContent=m;
-function setToken(t){token=t;try{t?sessionStorage.setItem('token',t):sessionStorage.removeItem('token')}catch(e){}$('login').hidden=!!t;$('panel').hidden=!t}
+function setToken(t){token=t;if(t)try{localStorage.setItem('bezLiczenia','1')}catch(e){}try{t?sessionStorage.setItem('token',t):sessionStorage.removeItem('token')}catch(e){}$('login').hidden=!!t;$('panel').hidden=!t}
 function fail(e){if(e.status===401){setToken(null);say('Sesja wygasła, zaloguj się ponownie.')}else say(e.message)}
 const ended=t=>Date.parse(t.koniec_at)<Date.now();
 function warning(t){
@@ -344,6 +350,37 @@ async function savePoland(){
   }catch(e){$('plMsg').textContent=/polska/.test(e.message)?'Uruchom najpierw baza-todo.sql w Supabase.':'Nie zapisano: '+e.message}
   showPoland();return false;
 }
+/* ruch na stronie: dzienne sumy z tabeli ruch */
+async function showTraffic(){
+  if(!$('ru').open)return;
+  const days=+$('ruDays').value,date=ago=>new Date(Date.now()-ago*864e5).toLocaleDateString('sv-SE',{timeZone:'Europe/Warsaw'});
+  $('ruMsg').textContent='Ładuję…';
+  let rows=[];
+  try{
+    for(let from=0;;from+=1000){
+      const page=await db(`/rest/v1/ruch?select=*&dzien=gte.${date(days-1)}&order=dzien,klucz&limit=1000&offset=${from}`,{},token);
+      rows.push(...page);
+      if(page.length<1000)break;
+    }
+  }catch(e){$('ruOut').innerHTML='';return $('ruMsg').textContent=e.status===404?'Licznik nie jest jeszcze włączony w bazie.':e.message}
+  $('ruMsg').textContent='';
+  const sum=(list,field)=>list.reduce((n,r)=>n+r[field],0);
+  const pages=rows.filter(r=>r.klucz.startsWith('strona:'));
+  const top=(prefix,label)=>{
+    const total=new Map();
+    for(const r of rows)if(r.klucz.startsWith(prefix)){const k=r.klucz.slice(prefix.length);total.set(k,(total.get(k)||0)+r.wejscia)}
+    return [...total].sort((a,b)=>b[1]-a[1]).slice(0,10).map(([k,n])=>`<tr><td>${esc(label(k))}</td><td>${n}</td></tr>`).join('')||'<tr><td>Brak danych</td></tr>';
+  };
+  const byDay=[...Array(days).keys()].map(i=>{const d=date(i),l=pages.filter(r=>r.dzien===d);return {d,n:sum(l,'wejscia'),o:sum(l,'osoby')}});
+  const max=Math.max(1,...byDay.map(x=>x.n));
+  const names={glowna:'Strona główna',turniej:'Turniej / partie',archiwum:'Archiwum',artykul:'Artykuł',obs:'Instrukcja OBS'};
+  $('ruOut').innerHTML=`<p><b>${sum(pages,'wejscia')}</b> wejść · <b>${sum(pages,'osoby')}</b> odwiedzin unikalnych (liczonych osobno każdego dnia)</p>
+    <h3>Dzień po dniu</h3><table class="ru">${byDay.map(x=>`<tr><td>${x.d.slice(8)}.${x.d.slice(5,7)}</td><td class="bar"><i style="width:${x.n/max*100}%"></i></td><td>${x.n} (${x.o})</td></tr>`).join('')}</table>
+    <h3>Strony</h3><table class="ru">${top('strona:',k=>names[k]||k)}</table>
+    <h3>Turnieje</h3><table class="ru">${top('turniej:',k=>mine.find(t=>t.link.split(/[?#]/)[0]===k)?.nazwa||k.replace('https://lichess.org/',''))}</table>
+    <h3>Skąd przychodzą</h3><table class="ru">${top('zrodlo:',k=>k)}</table>`;
+}
+$('ru').ontoggle=$('ruDays').onchange=showTraffic;
 $('pl').ontoggle=async()=>{
   if(!$('pl').open)return;
   $('plMsg').textContent='Szukam turniejów na Lichess…';
