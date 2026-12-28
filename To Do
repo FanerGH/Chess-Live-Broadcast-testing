@@ -12,4 +12,6 @@ Komentarz globalny ma się jednak wysuwać spod nagłówka (tam gdzie tytuł tur
 
 Inny dźwięk szacha i zbicia (dźwięk szacha nie pasuje)
 
-Szachownica w widoku przybliżenia szachownicy jest na wysokości całego ekranu (szerokość dopasuj_
+Szachownica w widoku przybliżenia szachownicy jest na wysokości całego ekranu (szerokość dopasuj)
+
+W widoku szachownicy pokazuje ile aktualnie ma punktów zawodnik(aktualizuj tylko przy zakończeniu partii)
