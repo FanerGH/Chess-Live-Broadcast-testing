@@ -17,7 +17,7 @@ body.obs #tools{display:none}
 main{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
 #boards{flex:3 1 300px;display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 #table{flex:1 1 260px}
-.game{background:#21262d;border-radius:8px;padding:8px;cursor:pointer}
+.game{display:block;color:inherit;text-decoration:none;background:#21262d;border-radius:8px;padding:8px;cursor:pointer}
 .row{display:flex;justify-content:space-between;gap:8px;padding:4px 2px}
 .row span:first-child{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1}
@@ -58,7 +58,7 @@ body:not(.obs) header{margin:-16px -16px 16px;padding:24px max(16px,calc((100% -
 body:not(.obs) header::after{content:"";position:absolute;right:-40px;top:-30px;width:200px;height:200px;transform:rotate(12deg);opacity:.14;pointer-events:none;background:repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/50px 50px}
 body:not(.obs) header h1{font:700 clamp(24px,6vw,40px)/1.15 Georgia,serif;margin:0;position:relative;z-index:1}
 body:not(.obs) header a{color:#fff;position:relative;z-index:1}
-body:not(.obs) a{color:#245f9e}
+body:not(.obs) a{color:#245f9e}body:not(.obs) a.game{color:inherit}
 body:not(.obs) #tools,body:not(.obs) main,body:not(.obs) #status,body:not(.obs) #pairings{max-width:1040px;margin-left:auto;margin-right:auto}
 body:not(.obs) :is(input,select){background:#fffdf8!important;color:#17251f!important;border-color:#e3dbc9!important;border-radius:10px!important}
 body:not(.obs) button:not(#floatX){background:#3576bd!important;border-color:#3576bd;color:#fff;border-radius:10px}
@@ -356,7 +356,8 @@ async function updateRelay(){
   }
   if(relay.tourId&&!relay.tour){
     const list=await findSections(relay);
-    relay.tour=list.some(x=>x[0]===relay.tourId)?relay.tourId:list[0][0];
+    const wanted=[hashParam('s'),relay.tourId].find(id=>list.some(x=>x[0]===id));
+    relay.tour=wanted||list[0][0];
     showSections(list,relay.tour);
   }
   if(relay.tourId&&Date.now()-lastRound>60000){
@@ -512,7 +513,7 @@ const SF='https://unpkg.com/stockfish@19.0.1/bin/stockfish-19-lite-single';
 const SF_OLD='https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js';
 let engineName='Stockfish';
 let view=null;
-const viewId=()=>(location.hash.match(/^#p=([A-Za-z0-9]{8})$/)||[])[1];
+const viewId=()=>(location.hash.match(/^#p=([A-Za-z0-9]{8})(?:&|$)/)||[])[1];
 const name=i=>'abcdefgh'[i&7]+(8-(i>>3));
 const isWhite=p=>p===p.toUpperCase();
 function fromFen(f){
@@ -731,6 +732,7 @@ async function refreshView(){
   const id=viewId(),g=id&&games.get(id);
   if(!view||!g||view.id!==id){if(id&&g)openView();return}
   view.game=g;
+  document.title=`${g.players.white.user?.name||'Anonim'} – ${g.players.black.user?.name||'Anonim'}`;
   const pushed=relay&&feed?.round===roundId&&feed.games.get(id);
   const key=(g.fen||g.moves||'')+(pushed?pushed.pgn:'');
   if(key===view.key){draw();return}
@@ -745,12 +747,13 @@ async function refreshView(){
   view.line=line;view.key=key;view.ply=follow?line.length-1:Math.min(view.ply,line.length-1);
   draw();
 }
+const PAGE_TITLE=document.title;
 function openView(){
   if(obs)return;
   const id=viewId(),g=id&&games.get(id);
   document.body.classList.toggle('one',!!g);
   fitDock();
-  if(!g){view=null;wanted='';if(sf&&busy)sf.postMessage('stop');return}
+  if(!g){document.title=PAGE_TITLE;view=null;wanted='';if(sf&&busy)sf.postMessage('stop');return}
   view={id,game:g,line:[fromFen(START+' w KQkq - 0 1')],ply:0,side:[],from:null,flip:false,key:null};
   try{engine()}catch(e){$('eval').textContent='Ta przeglądarka nie uruchomiła Stockfisha. Użyj analizy na Lichess.'}
   wanted='';arrows=[];arrowFrom=null;refreshView();scrollTo(0,0);
@@ -1139,11 +1142,15 @@ function row(g,side){
   const res=g.status==='started'||g.status==='created'?clock(g,side):g.winner?(g.winner===side?'1':'0'):'½';
   return `<div class="row"><span>${esc(p.user?.title||'')} ${esc(p.user?.name||'Anonim')} <small>${esc(p.rating)}</small></span><b ${clockAttr(g,side)}>${res}</b></div>`;
 }
+/* runda (i sekcja) w adresie, żeby nowa karta trafiła na tę samą partię */
+const gameHash=id=>'#p='+id+(relay?'&r='+roundId+(relay.tour?'&s='+relay.tour:''):'');
 function card(g){
   let pos;
   try{pos=position(g)}catch(e){return `<div class="game">${row(g,'black')}<p>Nie można pokazać tej pozycji (${esc(e.message)}).</p>${row(g,'white')}</div>`}
   const cells=pos.b.map((p,i)=>`<div class="sq ${((i>>3)+i)%2?'':'l'} ${pos.last.includes(i)?'h':''}">${p?`<svg class="${p===p.toUpperCase()?'w':'k'}" viewBox="0 0 45 45" aria-hidden="true">${SHAPES[p.toLowerCase()]}</svg>`:''}</div>`).join('');
-  return `<div class="game" data-id="${esc(g.id)}">${row(g,'black')}<div class="board">${cells}</div>${row(g,'white')}</div>`;
+  const body=`${row(g,'black')}<div class="board">${cells}</div>${row(g,'white')}`;
+  /* prawdziwy link, żeby partię dało się otworzyć w nowej karcie */
+  return obs?`<div class="game" data-id="${esc(g.id)}">${body}</div>`:`<a class="game" data-id="${esc(g.id)}" href="${esc(gameHash(g.id))}">${body}</a>`;
 }
 function render(){
   const boards=boardNumbers(),mode=obs?'auto':$('sort').value,nr=g=>boards.get(g.id)??1e9;
@@ -1232,6 +1239,7 @@ function start(src){
   if(src.type==='broadcast'){relay=src;roundId=src.round}else if(src.id)tour=src;else fixed=src.ids;
   $('status').textContent='Ładuję…';
   if(obs&&relay&&obsChoice.round)chosenRound=roundId=obsChoice.round;
+  if(!obs&&relay&&hashParam('r'))chosenRound=roundId=hashParam('r');
   loop();
 }
 if(typeof document!=='undefined'){
@@ -1243,7 +1251,6 @@ if(typeof document!=='undefined'){
     start(s)};
   $('section').onchange=()=>{unfollow();relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
   $('round').onchange=()=>{unfollow();chosenRound=$('round').value;if(!chosenRound&&!relay.tourId)chosenRound=relay.round;lastRound=0;if(relay.round){roundId=chosenRound||relay.round}games.clear();$('boards').innerHTML='<p>Ładuję…</p>';loop()};
-  $('boards').onclick=e=>{const c=e.target.closest('[data-id]');if(c&&!obs)location.hash='p='+c.dataset.id};
   if(obs){document.body.classList.add('obs',obs);setupObsNav();}
   const src=parseSource(params.get('t')||params.get('gry')||'');
   if(src)start(src);else $('status').textContent='Nie wybrano turnieju. Wróć na stronę główną i kliknij turniej.';
