@@ -580,7 +580,16 @@ function pgnGame(pgn,key){
 }
 
 /* silnik */
-let sf=null,busy=false,wanted='',current='',pvs=[];
+let sf=null,busy=false,stopped=false,wanted='',current='',pvs=[];
+/* strzałki silnika pojawiają się dopiero, gdy warianty są już porządnie policzone,
+   i potem stoją w miejscu (ostatnia poprawka po zakończeniu liczenia) */
+const ARROW_DELAY=12000,engineArrows=new Map();
+let arrowTimer=0;
+function revealArrows(fen){
+  if(fen!==current||fen!==wanted||!pvs[0]||!view)return;
+  engineArrows.set(fen,pvs.filter(Boolean).map(p=>[sq(p.moves[0].slice(0,2)),sq(p.moves[0].slice(2,4))]));
+  drawArrows();
+}
 const blobUrl=code=>URL.createObjectURL(new Blob([code],{type:'text/javascript'}));
 function newWorker(onmessage,onerror){
   let w,ready=false,timer=0;
@@ -606,8 +615,10 @@ function engine(){
   sf=newWorker(e=>{
     const l=String(e.data);
     if(l.startsWith('bestmove')){
-      busy=false;
-      if(wanted!==current)analyse();
+      const again=stopped;
+      busy=stopped=false;
+      if(!again)revealArrows(current);
+      if(again||wanted!==current)analyse();
       return;
     }
     const s1=l.match(/ multipv 1 score (cp|mate) (-?\d+)(?! (?:lower|upper)bound)/);
@@ -623,11 +634,13 @@ function engine(){
 }
 function analyse(){
   if(!sf)return;
-  if(busy){sf.postMessage('stop');return}
+  clearTimeout(arrowTimer);
+  if(busy){stopped=true;sf.postMessage('stop');return}
   const next=wanted;
   if(!next)return;
   current=next;busy=true;pvs=[];
   sf.postMessage('position fen '+current);sf.postMessage('go depth 22');
+  arrowTimer=setTimeout(revealArrows,ARROW_DELAY,current);
 }
 function showEngine(){
   if(!pvs[0])return;
@@ -728,7 +741,7 @@ async function refreshView(){
   if(!view||view.id!==id)return;
   if(!line||line.length<2&&relay)line=[fromFen(g.fen)];
   const follow=view.ply>=view.line.length-1;
-  if(view.key!==null&&line.length>view.line.length){click();if(follow&&!view.side.length)arrows=[]}
+  if(view.key!==null&&line.length>view.line.length){moveSound(line.at(-1));if(follow&&!view.side.length)arrows=[]}
   view.line=line;view.key=key;view.ply=follow?line.length-1:Math.min(view.ply,line.length-1);
   draw();
 }
@@ -742,7 +755,12 @@ function openView(){
   try{engine()}catch(e){$('eval').textContent='Ta przeglądarka nie uruchomiła Stockfisha. Użyj analizy na Lichess.'}
   wanted='';arrows=[];arrowFrom=null;refreshView();scrollTo(0,0);
 }
-function go(n){if(!view)return;arrows=[];if(n!==view.ply)click();view.side=[];view.from=null;view.ply=Math.max(0,Math.min(n,view.line.length-1));draw()}
+function go(n){
+  if(!view)return;
+  const to=Math.max(0,Math.min(n,view.line.length-1));
+  if(to>view.ply)moveSound(view.line[to]);else if(to<view.ply)click();
+  arrows=[];view.side=[];view.from=null;view.ply=to;draw();
+}
 function setupView(){
   addEventListener('hashchange',openView);
   $('back').onclick=()=>{location.hash=''};
@@ -755,7 +773,7 @@ function setupView(){
     const i=+c.dataset.sq;
     if(arrowMode||e.shiftKey)return;
     const pos=shown(),next=view.from===null?null:userMove(pos,view.from,i);
-    if(next){view.side.push(next);view.from=null;arrows=[];click()}else view.from=pos.b[i]&&isWhite(pos.b[i])===pos.white?i:null;
+    if(next){view.side.push(next);view.from=null;arrows=[];moveSound(next)}else view.from=pos.b[i]&&isWhite(pos.b[i])===pos.white?i:null;
     draw();
   };
   addEventListener('keydown',e=>{if(!view||e.target.matches('input,select'))return;if(e.key==='ArrowLeft')$('prev').click();if(e.key==='ArrowRight')$('next').click()});
@@ -886,7 +904,7 @@ function drawArrows(){
   const head=(id,color)=>`<marker id="${id}" viewBox="0 0 4 4" refX="2" refY="2" markerWidth="3" markerHeight="3" orient="auto"><path d="M0 0L4 2L0 4z" fill="${color}"/></marker>`;
   const line=([f,t],color,marker,width,opacity)=>{const [a,b]=at(f),[c,d]=at(t);return `<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${color}" stroke-width="${width}" opacity="${opacity}" marker-end="url(#${marker})"/>`};
   /* niebieskie: najlepsze ruchy silnika, najlepszy najgrubszy */
-  const engineMoves=current===toFen(shown())?pvs.filter(Boolean).slice(0,ustawienia.get('strzalki')).map(p=>[sq(p.moves[0].slice(0,2)),sq(p.moves[0].slice(2,4))]):[];
+  const engineMoves=(engineArrows.get(toFen(shown()))||[]).slice(0,ustawienia.get('strzalki'));
   $('arrows').innerHTML='<defs>'+head('head','#15a34a')+head('headBest','#1d6fe0')+'</defs>'
     +engineMoves.map((m,i)=>line(m,'#1d6fe0','headBest',[.18,.1,.07][i],[.85,.55,.4][i])).reverse().join('')
     +arrows.map(m=>line(m,'#15a34a','head',.17,.85)).join('')
@@ -908,6 +926,22 @@ function click(){
   const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
   o.type='triangle';o.frequency.value=220;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);
   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.1);
+}
+/* kilka nut po kolei: [częstotliwość, start, długość] w sekundach */
+function tune(notes,type,volume){
+  if(!audio)return;
+  for(const [f,at,len] of notes){
+    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;
+    o.type=type;o.frequency.value=f;g.gain.setValueAtTime(volume,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+    o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len+.02);
+  }
+}
+/* dźwięk ruchu, po którym powstała pozycja pos: zwykły, szach albo wesoły przy macie */
+function moveSound(pos){
+  if(!ustawienia.get('dzwiek'))return;
+  if(!attacked(pos.b,pos.b.indexOf(pos.white?'K':'k'),!pos.white))return click();
+  if(legalAny(pos))tune([[880,0,.12],[1175,.11,.22]],'square',.12);
+  else tune([[523,0,.15],[659,.13,.15],[784,.26,.15],[1047,.39,.18],[784,.56,.12],[1047,.68,.5]],'triangle',.25);
 }
 
 /* --- PGN --- */

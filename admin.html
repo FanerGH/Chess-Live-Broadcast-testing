@@ -19,7 +19,7 @@ form#login,form#add,.box{background:#fffdf8;border:1px solid #e3dbc9;border-radi
 input,button{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc9;background:#fff;color:#17251f}
 form input:not([type=checkbox]){display:block;width:100%;margin:0 0 10px}
 button{cursor:pointer;background:#3576bd;border-color:#3576bd;color:#fff}
-button[data-del]{background:transparent;border-color:#c9483b;color:#a8352a}
+button[data-del],button[data-own]{background:transparent;border-color:#c9483b;color:#a8352a}
 button[data-star]{background:#d9a441;border-color:#d9a441;color:#17251f}
 #logout{display:block;margin:0 0 12px auto;background:#17251f;border-color:#17251f}
 .row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #e3dbc9}
@@ -95,9 +95,20 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
     </form>
     <p id="postMsg"></p><div id="postList"></div>
   </details>
-  <details class="box" id="pl"><summary>Turnieje w Polsce (z Lichess)</summary>
-    <label>Ile pokazywać na stronie <input id="plLimit" type="number" min="0" max="50"></label>
-    <p id="plMsg"></p><div id="plList"></div>
+  <details class="box" id="pl"><summary>Turnieje w Polsce</summary>
+    <form id="plAdd">
+      <p>Dodaj turniej ręcznie. Zniknie ze strony sam po dacie końca.</p>
+      <input id="plName" placeholder="Nazwa turnieju" maxlength="150" required aria-label="Nazwa turnieju">
+      <input id="plPlace" placeholder="Miejsce" maxlength="150" aria-label="Miejsce">
+      <label>Początek<input id="plFrom" type="date" required></label>
+      <label>Koniec (puste: ten sam dzień)<input id="plTo" type="date"></label>
+      <input id="plUrl" type="url" maxlength="300" placeholder="Link https:// (można pominąć)" aria-label="Link">
+      <button>Dodaj turniej</button>
+    </form>
+    <p id="plMsg"></p><div id="plOwn"></div>
+    <h3>Znalezione na Lichess</h3>
+    <label>Ile z nich pokazywać na stronie <input id="plLimit" type="number" min="0" max="50"></label>
+    <div id="plList"></div>
   </details>
   <details class="box" id="mod"><summary>Czat: moderacja</summary>
     <label><input id="chatOn" type="checkbox"> Czat włączony</label> <button id="chatReload" type="button">Odśwież</button>
@@ -122,8 +133,8 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
   <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
 </footer>
 <script src="config.js"></script>
-<script src="db.js?v=2"></script>
-<script src="polska.js?v=2"></script>
+<script src="db.js?v=3"></script>
+<script src="polska.js?v=3"></script>
 <script>
 let token=null;
 try{token=sessionStorage.getItem('token')}catch(e){}
@@ -312,9 +323,11 @@ $('postList').onclick=async e=>{
   if(pdel&&confirm('Usunąć ten wpis?'))try{await db(POSTS+'?id=eq.'+pdel,{method:'DELETE'},token);await loadPosts()}catch(err){fail(err)}
 };
 /* turnieje z Polski: ukrywanie, poprawianie, limit */
-let plList=[],plCfg=polandConfig();
+let plList=null,plCfg=polandConfig(),plReady=false;
 function showPoland(){
   $('plLimit').value=plCfg.limit;
+  $('plOwn').innerHTML=[...plCfg.dodane].sort((a,b)=>a.start-b.start).map(t=>`<div class="row"><span>${esc(t.nazwa)}<br><small>${esc([[...new Set([day(t.start),day(t.koniec)])].join(' – '),t.miejsce,t.link].filter(Boolean).join(' · '))}${t.koniec<Date.now()?' · ZAKOŃCZONY':''}</small></span><span><button data-own="${esc(t.id)}" type="button">Usuń</button></span></div>`).join('');
+  if(!plList)return;
   $('plList').innerHTML=plList.map(t=>{
     const v={...t,...plCfg.zmiany[t.id]},hidden=plCfg.ukryte.includes(t.id);
     return `<div class="row" data-pl="${esc(t.id)}"><span><input class="pn" value="${esc(v.nazwa)}" maxlength="150" aria-label="Nazwa"><input class="pm" value="${esc(v.miejsce)}" maxlength="150" aria-label="Miejsce"><small>${day(t.start)} – ${day(t.koniec)}${hidden?' · UKRYTY':''}</small></span><span><button data-act="save" type="button">Zapisz</button> <button data-act="hide" type="button">${hidden?'Pokaż':'Usuń ze strony'}</button></span></div>`;
@@ -324,16 +337,37 @@ async function savePoland(){
   try{
     const r=await db(SET+'?id=eq.1',{method:'PATCH',body:JSON.stringify({polska:plCfg})},token);
     $('plMsg').textContent=r.length?'Zapisano.':'Nie zapisano: brak uprawnień.';
+    showPoland();return !!r.length;
   }catch(e){$('plMsg').textContent=/polska/.test(e.message)?'Uruchom najpierw baza-todo.sql w Supabase.':'Nie zapisano: '+e.message}
-  showPoland();
+  showPoland();return false;
 }
 $('pl').ontoggle=async()=>{
   if(!$('pl').open)return;
   $('plMsg').textContent='Szukam turniejów na Lichess…';
   try{
     plCfg=polandConfig((await db(SET+'?select=*&id=eq.1',{},token))[0]?.polska);
+    plReady=true;showPoland();
     plList=await lichessPoland();showPoland();$('plMsg').textContent='';
   }catch(e){$('plMsg').textContent=e.message}
+};
+/* ręcznie dodane turnieje trzymamy w tych samych ustawieniach (ustawienia.polska) */
+$('plAdd').onsubmit=async e=>{
+  e.preventDefault();
+  const nazwa=$('plName').value.trim(),link=$('plUrl').value.trim();
+  const start=new Date($('plFrom').value+'T00:00').getTime(),koniec=new Date(($('plTo').value||$('plFrom').value)+'T23:59:59').getTime();
+  const error=!plReady?'Poczekaj, aż wczytają się ustawienia.':!nazwa?'Wpisz nazwę turnieju.':link&&!/^https:\/\//.test(link)?'Link musi zaczynać się od https://':koniec<start?'Koniec jest przed początkiem.':koniec<Date.now()?'Ten turniej już się skończył, więc nie pokazałby się na stronie.':'';
+  if(error)return $('plMsg').textContent=error;
+  const before=plCfg.dodane;
+  plCfg.dodane=[...before,{id:'r'+Date.now().toString(36),nazwa,miejsce:$('plPlace').value.trim(),start,koniec,link}];
+  if(await savePoland())$('plAdd').reset();else{plCfg.dodane=before;showPoland()}
+};
+$('plOwn').onclick=async e=>{
+  const id=e.target.dataset.own;
+  e.stopPropagation();
+  if(!id||!confirm('Usunąć ten turniej?'))return;
+  const before=plCfg.dodane;
+  plCfg.dodane=before.filter(t=>t.id!==id);
+  if(!await savePoland()){plCfg.dodane=before;showPoland()}
 };
 $('plLimit').onchange=()=>{plCfg.limit=Math.max(0,Math.min(50,+$('plLimit').value||0));savePoland()};
 $('plList').onclick=e=>{
