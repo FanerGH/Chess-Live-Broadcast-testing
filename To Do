@@ -19,3 +19,5 @@ W widoku szachownicy pokazuje ile aktualnie ma punktów zawodnik(aktualizuj tylk
 Na liście zawodników pokazuj kto ile ma punktów w tym turnieju zamiast tego Szach.Pkt
 
 Turnieje które są w archiwum pokazują się w Panelu Organizatora oddzielnie, w innej tabelce
+
+W widoku wszystkich partii turnieju Wyszukiwarka na imię, nazwisko i nick jest połączona z wyszukiwarką po kraju
