@@ -15,3 +15,7 @@ Inny dźwięk szacha i zbicia (dźwięk szacha nie pasuje)
 Szachownica w widoku przybliżenia szachownicy jest na wysokości całego ekranu (szerokość dopasuj)
 
 W widoku szachownicy pokazuje ile aktualnie ma punktów zawodnik(aktualizuj tylko przy zakończeniu partii)
+
+Na liście zawodników pokazuj kto ile ma punktów w tym turnieju zamiast tego Szach.Pkt
+
+Turnieje które są w archiwum pokazują się w Panelu Organizatora oddzielnie, w innej tabelce
