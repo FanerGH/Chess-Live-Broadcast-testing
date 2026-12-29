@@ -358,16 +358,29 @@ async function findSections(src){
     return list;
   }
 }
-/* bieżąca runda: ta, która trwa, a zanim ruszy następna, ostatnio rozegrana */
+/* bieżąca runda: ta, która trwa; między rundami następna, gdy ma już kojarzenia,
+   a dopóki ich nie ma, ostatnio rozegrana */
 const begun=r=>r.ongoing||r.finished;
-const currentRound=t=>t.rounds.find(r=>r.ongoing)||t.rounds.findLast(r=>r.finished)||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds[0];
+async function paired(r){
+  try{
+    const d=await call('/api/broadcast/-/-/'+r.id);
+    return (d.games||[]).some(g=>g.players?.some(p=>p.name&&p.name!=='?'));
+  }catch(e){console.warn(e);return false}
+}
+async function currentRound(t){
+  const ongoing=t.rounds.find(r=>r.ongoing);
+  if(ongoing)return ongoing;
+  const last=t.rounds.findLastIndex(r=>r.finished),next=t.rounds[last+1];
+  if(next&&await paired(next))return next;
+  return t.rounds[last]||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds[0];
+}
 async function updateRelay(){
   if(!relay.tourId&&!relay.listed){
     relay.listed=true;
     try{const d=await call('/api/broadcast/-/-/'+roundId);if(d.tour?.id){
       const t=await call('/api/broadcast/'+d.tour.id),linked=t.rounds.find(r=>r.id===roundId);
-      /* link do rundy, która jeszcze nie ruszyła: do jej startu pokazujemy poprzednią */
-      if(linked&&!begun(linked)&&t.rounds.some(begun)&&!hashParam('r')&&!(obs&&obsChoice.round)){relay.tourId=relay.tour=d.tour.id;relay.round=null;lastRound=0}
+      /* link do rundy bez kojarzeń, która jeszcze nie ruszyła: na razie pokazujemy poprzednią */
+      if(linked&&!begun(linked)&&t.rounds.some(begun)&&!hashParam('r')&&!(obs&&obsChoice.round)&&!await paired(linked)){relay.tourId=relay.tour=d.tour.id;relay.round=null;lastRound=0}
       else{chosenRound=roundId;showRounds(t.rounds)}
     }}catch(e){console.warn(e)}
   }
@@ -379,7 +392,7 @@ async function updateRelay(){
   }
   if(relay.tourId&&Date.now()-lastRound>60000){
     const t=await call('/api/broadcast/'+relay.tour);
-    const r=currentRound(t);
+    const r=await currentRound(t);
     showRounds(t.rounds);
     roundId=chosenRound||r.id;lastRound=Date.now();
   }
