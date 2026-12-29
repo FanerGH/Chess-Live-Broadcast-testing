@@ -397,6 +397,7 @@ async function updateRelay(){
     const pushed=feed?.round===roundId&&feed.games.get(g.id);
     if(pushed)patch(games.get(g.id),pushed);
   });
+  loadResults();
   if(d.tour?.id&&Date.now()-standings>60000){
     standings=Date.now();
     try{
@@ -507,7 +508,38 @@ function flag(n){
   const points=[...code].map(c=>0x1F1E6+c.charCodeAt(0)-65);
   return `<img class="fl" src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/svg/${points.map(p=>p.toString(16)).join('-')}.svg" alt="${String.fromCodePoint(...points)}" title="${code}"> `;
 }
-const pointsOf=n=>{const p=players.find(p=>p.username.toLowerCase()===String(n||'').toLowerCase());return p?.points??p?.score};
+/* punkty z całego turnieju liczymy z wyników partii, a gdy tabela Lichess pokazuje więcej
+   (np. inna punktacja), bierzemy tabelę */
+let played=[],talliedAt=0,tallying=false;
+const results=new Map(); /* runda -> {done, games:[[białe,czarne,wynik]]} */
+const low=n=>String(n||'').toLowerCase();
+async function loadResults(){
+  if(tallying||Date.now()-talliedAt<60000)return;
+  tallying=true;talliedAt=Date.now();
+  try{
+    for(const r of played){
+      if(r.id===roundId||results.get(r.id)?.done)continue;
+      const d=await call('/api/broadcast/-/-/'+r.id);
+      results.set(r.id,{done:!!r.finished,games:(d.games||[]).map(g=>[low(g.players?.[0]?.name),low(g.players?.[1]?.name),{'1-0':'w','0-1':'b','½-½':'d','1/2-1/2':'d'}[g.status]])});
+    }
+    if(view)draw();
+  }catch(e){console.warn(e)}
+  tallying=false;
+}
+function pointsOf(n){
+  const key=low(n),p=players.find(p=>low(p.username)===key),official=p?.points??p?.score;
+  if(!relay||!key)return official;
+  const others=played.filter(r=>r.id!==roundId);
+  if(others.some(r=>!results.has(r.id)))return official; /* jeszcze pobieramy wcześniejsze rundy */
+  let sum=0;
+  const add=(white,black,result)=>{
+    if(white===key)sum+=result==='w'?1:result==='d'?.5:0;
+    if(black===key)sum+=result==='b'?1:result==='d'?.5:0;
+  };
+  for(const r of others)for(const g of results.get(r.id).games)add(...g);
+  for(const g of games.values())if(!live(g))add(low(g.players.white.user?.name),low(g.players.black.user?.name),g.winner?g.winner[0]:'d');
+  return Math.max(sum,official??0);
+}
 const sortName=n=>{const f=fullName(n);return (f.includes(',')?f:f.split(' ').reverse().join(' '))||n||''};
 const place=n=>players.find(p=>p.username.toLowerCase()===String(n||'').toLowerCase())?.rank??1e9;
 const gameNames=g=>[g.players.white.user?.name,g.players.black.user?.name];
@@ -529,7 +561,7 @@ function renderTable(boards){
   if(obs)list=list.slice(0,10);
   $('table').innerHTML=`<h2>Zawodnicy (${list.length})</h2><table><tr><th>M.</th><th>Zawodnik</th><th>Pkt</th></tr>`+list.map(p=>{
     const full=fullName(p.username);
-    return `<tr><td>${esc(p.rank??'–')}</td><td>${profile(p.username).fide?playerName({user:{name:p.username}}):flag(p.username)+esc(full||p.username)} <small>${full&&full!==p.username?esc(p.username)+' · ':''}${esc(p.rating)}</small></td><td>${esc(p.points??p.score??'–')}</td></tr>`}).join('')+'</table>';
+    return `<tr><td>${esc(p.rank??'–')}</td><td>${profile(p.username).fide?playerName({user:{name:p.username}}):flag(p.username)+esc(full||p.username)} <small>${full&&full!==p.username?esc(p.username)+' · ':''}${esc(p.rating)}</small></td><td>${esc(pointsOf(p.username)??'–')}</td></tr>`}).join('')+'</table>';
 }
 
 /* --- widok jednej partii i analiza --- */
@@ -1019,6 +1051,7 @@ async function copyObs(button,mode,id){
 /* --- rundy i kojarzenia --- */
 let chosenRound='';
 function showRounds(rounds){
+  played=rounds.filter(r=>r.finished||r.ongoing);
   const el=$('round');
   el.innerHTML='<option value="">Bieżąca runda</option>'+rounds.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join('');
   el.value=chosenRound;el.hidden=false;
@@ -1260,7 +1293,7 @@ async function loop(){
   }
 }
 function start(src){
-  unfollow();games.clear();players=[];profiles.clear();$('section').hidden=true;$('round').hidden=true;chosenRound='';$('boards').innerHTML='';$('table').innerHTML='';tour=null;relay=null;fixed=[];lastRound=0;standings=0;
+  unfollow();games.clear();players=[];profiles.clear();$('section').hidden=true;$('round').hidden=true;chosenRound='';$('boards').innerHTML='';$('table').innerHTML='';tour=null;relay=null;fixed=[];lastRound=0;standings=0;played=[];talliedAt=0;results.clear();
   if(src.type==='broadcast'){relay=src;roundId=src.round}else if(src.id)tour=src;else fixed=src.ids;
   $('status').textContent='Ładuję…';
   if(obs&&relay&&obsChoice.round)chosenRound=roundId=obsChoice.round;
@@ -1274,7 +1307,7 @@ if(typeof document!=='undefined'){
     if(!s){$('status').textContent='Nie rozpoznaję linku. Obsługuję tylko adresy z lichess.org.';return}
     try{history.replaceState(null,'','?'+new URLSearchParams(s.type==='broadcast'?{t:$('src').value.trim()}:s.id?{t:s.type+':'+s.id}:{gry:s.ids.join(',')}))}catch(err){}
     start(s)};
-  $('section').onchange=()=>{unfollow();relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
+  $('section').onchange=()=>{unfollow();relay.tour=$('section').value;chosenRound='';lastRound=0;standings=0;played=[];talliedAt=0;players=[];games.clear();profiles.clear();$('boards').innerHTML='<p>Ładuję…</p>';$('table').innerHTML='';loop()};
   $('round').onchange=()=>{unfollow();chosenRound=$('round').value;if(!chosenRound&&!relay.tourId)chosenRound=relay.round;lastRound=0;if(relay.round){roundId=chosenRound||relay.round}games.clear();$('boards').innerHTML='<p>Ładuję…</p>';loop()};
   if(obs){document.body.classList.add('obs',obs);setupObsNav();}
   const src=parseSource(params.get('t')||params.get('gry')||'');
