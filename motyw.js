@@ -39,8 +39,9 @@
   ${d}.tag{background:#24405c;color:#cfe4ff}
   ${d}.featured .tag{background:#d9a441;color:#17251f}
   ${d}body:has(form#login) #msg:not(:empty){background:#2b3441}
-  :is(#theme,#gear){position:absolute;top:10px;right:12px;z-index:3;width:40px;height:40px;margin:0;padding:0;border:1px solid #ffffff66!important;border-radius:50%!important;background:#ffffff22!important;color:#fff;font:19px/1 system-ui,sans-serif;cursor:pointer}
+  :is(#theme,#gear,#account){position:absolute;top:10px;right:12px;z-index:3;width:40px;height:40px;margin:0;padding:0;border:1px solid #ffffff66!important;border-radius:50%!important;background:#ffffff22!important;color:#fff;font:19px/1 system-ui,sans-serif;cursor:pointer}
   #gear{right:60px}
+  #account{right:108px;display:grid;place-items:center;text-decoration:none;color:#fff!important}
   #options{width:min(92vw,360px);padding:20px;border:1px solid #e3dbc9;border-radius:16px;background:#fffdf8;color:#17251f;font:15px/1.45 system-ui,sans-serif}
   #options::backdrop{background:#0008}
   #options h2{margin:0 0 12px;font:700 21px Georgia,serif}
@@ -71,6 +72,7 @@
     const fields=[...dialog.querySelectorAll('[data-k]')];
     for(const f of fields)f.onchange=()=>ustawienia.set(f.dataset.k,f.type==='checkbox'?f.checked:f.dataset.k==='strzalki'?+f.value:f.value);
     gear.onclick=()=>{for(const f of fields)f.type==='checkbox'?f.checked=data[f.dataset.k]:f.value=data[f.dataset.k];dialog.showModal()};
+    if(!location.pathname.endsWith('konto.html'))header.append(make('a',{id:'account',href:'konto.html',textContent:'♟',title:'Twoje konto',ariaLabel:'Twoje konto'}));
     header.append(gear,themeButton);
     document.body.append(dialog);
   });
