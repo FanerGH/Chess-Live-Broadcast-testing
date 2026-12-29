@@ -805,13 +805,16 @@ function setupView(){
 /* kolejność: link wpisany teraz, link organizatora z panelu, zapamiętany wcześniej przez widza */
 let adminLink='';
 const commentaryLink=()=>adminLink;
+/* telefony pozwalają na automatyczny start tylko bez dźwięku, a wyciszonego filmu często nie da się
+   tam odciszyć, więc na ekranie dotykowym widz sam dotyka „odtwórz” i od razu słyszy komentarz */
+const touch=matchMedia('(hover:none) and (pointer:coarse)').matches;
 function embedUrl(link){
   let u;try{u=new URL(link.trim())}catch(e){return ''}
   if(u.protocol!=='https:')return '';
   const host=u.hostname.replace(/^(www|m)\./,'');
   const yt=host==='youtu.be'?u.pathname.slice(1):host==='youtube.com'?(u.searchParams.get('v')||(u.pathname.match(/^\/(?:live|embed)\/([\w-]+)/)||[])[1]):'';
-  if(yt)return `https://www.youtube.com/embed/${encodeURIComponent(yt)}?autoplay=1&mute=1`;
-  if(host==='twitch.tv')return `https://player.twitch.tv/?channel=${encodeURIComponent(u.pathname.split('/')[1]||'')}&parent=${location.hostname||'localhost'}&muted=true`;
+  if(yt)return `https://www.youtube.com/embed/${encodeURIComponent(yt)}?${touch?'playsinline=1':'autoplay=1&mute=1&playsinline=1'}`;
+  if(host==='twitch.tv')return `https://player.twitch.tv/?channel=${encodeURIComponent(u.pathname.split('/')[1]||'')}&parent=${location.hostname||'localhost'}&${touch?'autoplay=false':'muted=true'}`;
   return u.href;
 }
 /* podmienia ramkę tylko po zmianie linku, żeby obraz nie przeładowywał się co kilka sekund */
