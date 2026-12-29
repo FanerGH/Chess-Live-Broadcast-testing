@@ -117,6 +117,10 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
     <label>Ile z nich pokazywać na stronie <input id="plLimit" type="number" min="0" max="50"></label>
     <div id="plList"></div>
   </details>
+  <details class="box" id="zg"><summary>Zgłoszenia z forum <span id="zgCount"></span></summary>
+    <button id="zgReload" type="button">Odśwież</button>
+    <p id="zgMsg"></p><div id="zgList"></div>
+  </details>
   <details class="box" id="mod"><summary>Czat: moderacja</summary>
     <label><input id="chatOn" type="checkbox"> Czat włączony</label> <button id="chatReload" type="button">Odśwież</button>
     <p id="modMsg"></p><div id="modList"></div>
@@ -299,6 +303,32 @@ $('modList').onclick=async e=>{
     await loadChat();if(!r.length)$('modMsg').textContent='Nie usunięto: sprawdź e-mail w baza-czat.sql.';
   }catch(err){fail(err)}
 };
+/* zgłoszone posty z forum; usuwa się je na stronie forum, tutaj tylko przegląd i zamykanie */
+const REPORTS='/rest/v1/forum_zgloszenia';
+async function loadReports(){
+  try{
+    const who='profile!forum_zgloszenia_autor_fkey(nick)';
+    const rows=await db(REPORTS+`?select=*,${who},forum_watki!forum_zgloszenia_watek_fkey(id,tytul,tresc,profile!forum_watki_autor_fkey(nick)),forum_posty!forum_zgloszenia_post_fkey(id,watek,tresc,profile!forum_posty_autor_fkey(nick))&order=created_at.desc&limit=200`,{},token);
+    $('zgCount').textContent=rows.length?`(${rows.length})`:'';
+    $('zgList').innerHTML=rows.map(r=>{
+      const w=r.forum_watki,p=r.forum_posty,x=w||p;
+      if(!x)return '';
+      const href=`forum.html#w=${+(w?w.id:p.watek)}${p?'&p='+ +p.id:''}`;
+      return `<div class="row"><span style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${w?'Post: '+esc(w.tytul):'Odpowiedź'}</b> · autor: ${esc(x.profile?.nick)}<br>${esc(x.tresc)}<br><small>Zgłosił(a): ${esc(r.profile?.nick)} · ${new Date(r.created_at).toLocaleString('pl-PL')}${r.powod?' · powód: '+esc(r.powod):''}</small></span><span><a href="${href}" target="_blank" rel="noopener">Otwórz na forum</a> <button data-zg="${+r.id}" type="button">Odrzuć zgłoszenie</button></span></div>`;
+    }).join('');
+    $('zgMsg').textContent=rows.length?'':'Brak zgłoszeń.';
+  }catch(e){
+    if(e.status===401)return fail(e);
+    $('zgList').innerHTML='';$('zgMsg').textContent=e.status===404?'Forum nie jest jeszcze włączone w bazie.':e.message;
+  }
+}
+$('zg').ontoggle=()=>{if($('zg').open)loadReports()};
+$('zgReload').onclick=loadReports;
+$('zgList').onclick=async e=>{
+  const id=e.target.dataset.zg;if(!id)return;
+  e.stopPropagation();
+  try{await db(REPORTS+'?id=eq.'+id,{method:'DELETE'},token);await loadReports()}catch(err){fail(err)}
+};
 /* ogłoszenia i artykuły */
 const POSTS='/rest/v1/wpisy';
 let posts=[],editedPost=null;
@@ -419,7 +449,7 @@ $('plList').onclick=e=>{
   else plCfg.zmiany[id]={nazwa:row.querySelector('.pn').value.trim(),miejsce:row.querySelector('.pm').value.trim()};
   savePoland();
 };
-async function open_(){setToken(token);loadSettings();try{await load()}catch(e){fail(e)}loadTop()}
+async function open_(){setToken(token);loadSettings();loadReports();try{await load()}catch(e){fail(e)}loadTop()}
 $('login').onsubmit=async e=>{
   e.preventDefault();say('Loguję…');
   try{
