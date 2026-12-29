@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forum</title>
+<link rel="icon" type="image/svg+xml" href="logo-w-kamerze.svg">
+<style>
+:root{--bg:#f4efe4;--card:#fffdf8;--ink:#17251f;--soft:#66726b;--blue:#3576bd;--gold:#d9a441;--line:#e3dbc9}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:0 16px}
+header{background:var(--blue);color:#f8f3e6;position:relative;overflow:hidden;padding:44px 0 64px}
+header::after{content:"";position:absolute;right:-40px;top:-30px;width:240px;height:240px;transform:rotate(12deg);opacity:.14;background:repeating-conic-gradient(#fff 0 25%,transparent 0 50%) 0 0/60px 60px}
+h1{font:700 clamp(32px,8vw,56px)/1.05 Georgia,serif;margin:0 0 10px;position:relative;z-index:1}
+header p{margin:0;max-width:420px;opacity:.85;position:relative;z-index:1}
+.search{margin-top:-28px;position:relative;z-index:2}
+#q{width:100%;font:inherit;padding:16px 18px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:0 8px 24px #17251f1f}
+#chips{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 4px}
+#chips button{font:inherit;font-size:14px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+#chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+h2{font:700 22px Georgia,serif;margin:28px 0 12px}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr))}
+.card{display:flex;flex-direction:column;gap:14px;min-height:150px;padding:18px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:inherit;text-decoration:none;transition:transform .15s,box-shadow .15s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 12px 26px #17251f26}
+.tag{align-self:flex-start;font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:#e3eefa;color:var(--blue)}
+.card b{font:700 20px/1.25 Georgia,serif;overflow-wrap:anywhere}
+.go{margin-top:auto;font-size:14px;color:var(--soft)}
+.featured .card{background:linear-gradient(140deg,#1d3f66,#3576bd);border:0;border-top:4px solid var(--gold);color:#f8f3e6}
+.featured .tag{background:var(--gold);color:#17251f}.featured .go{color:var(--gold)}
+#msg{color:var(--soft);text-align:center;padding:24px 0}#msg:empty{display:none}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+.brand{display:flex;align-items:center;gap:16px;position:relative;z-index:1}
+.logo{flex:none;width:clamp(64px,18vw,96px);aspect-ratio:1;border-radius:16px;object-fit:contain}
+div.logo{display:grid;place-items:center;border:2px dashed #ffffffb0;background:#ffffff1f;font-weight:700;font-size:14px;letter-spacing:1px}
+
+.site-footer{margin:40px 0 0;padding:32px max(20px,calc(50vw - 500px)) 20px;background:#111;color:#ddd;font:14px/1.6 system-ui,sans-serif;text-align:left}
+.site-footer .cols{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap}
+.site-footer nav{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.site-footer .site-footer-brand{text-align:right;margin-left:auto}
+.site-footer .obs-link{align-self:flex-start;margin-top:59px}@media(max-width:600px){.site-footer .obs-link{margin-top:0}}
+.site-footer strong{display:block;font:700 20px Georgia,serif;color:#fff}
+.site-footer a{color:#ddd!important;text-decoration:none}.site-footer a:hover{text-decoration:underline}
+.site-footer .copy{margin:24px 0 0;padding-top:14px;border-top:1px solid #333;text-align:center;font-size:12px;color:#999}
+body{overflow-x:clip}body.obs .site-footer{display:none}
+.tags{display:flex;gap:6px;flex-wrap:wrap}.meta{font-size:14px;opacity:.8}
+.desc{font-size:14px;opacity:.85;white-space:pre-line;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4}
+.card .tag.state{background:#17251f;color:#fff}.featured .card .tag.state{background:#fff;color:#17251f}
+#tabs{display:flex;gap:4px;flex-wrap:wrap;margin:18px 0 0;border-bottom:1px solid var(--line)}
+#tabs :is(button,a){font:600 15px system-ui,sans-serif;padding:10px 14px;border:0;border-bottom:3px solid transparent;background:none;color:var(--soft);cursor:pointer;text-decoration:none}
+#tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--blue)}
+.notice{margin:16px 0 0;padding:14px 18px;border-radius:14px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--gold);white-space:pre-line;overflow-wrap:anywhere}
+.notice b{display:block;font:700 18px Georgia,serif}
+.note{color:var(--soft);font-size:14px}
+.box{max-width:460px;margin:0 auto 16px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+.box h2{margin:0 0 12px}.box label{display:block;margin:10px 0}.box input,.box select{display:block;width:100%;font:inherit;padding:10px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.box button,.box .google{display:inline-block;font:inherit;padding:10px 16px;margin:6px 6px 0 0;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none}
+.box button.plain{background:transparent;color:var(--blue);padding-left:0;padding-right:0;margin-right:14px}
+#msg{text-align:center;font-weight:600}
+
+.wrap main,main.wrap{max-width:760px}
+header{padding:44px 0 48px}
+#me{margin:16px 0 0;color:var(--soft);font-size:14px}
+#cats{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+#cats a{font-size:14px;padding:7px 14px;border-radius:99px;border:1px solid var(--line);color:var(--ink)!important;text-decoration:none}
+#cats a[aria-current]{background:var(--blue);border-color:var(--blue);color:#fff!important}
+#threads .card{min-height:0;gap:6px;margin:0 0 10px}
+.post{margin:0 0 12px;padding:16px 18px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow-wrap:anywhere}
+.post.mark{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold)}
+.post h2{margin:8px 0}.post .body{white-space:pre-wrap;margin:8px 0}
+.meta{color:var(--soft);font-size:13px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.bar button{font:inherit;font-size:14px;padding:4px 10px;border-radius:99px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.bar button[aria-pressed=true]{border-color:var(--blue);background:#3576bd2b}
+.bar .act{border:0;color:var(--soft);padding:4px 6px}.bar .act:first-of-type{margin-left:auto}
+.box{max-width:none}
+.box textarea{display:block;width:100%;font:inherit;padding:10px 12px;margin-top:4px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);resize:vertical}
+dialog.box{width:min(92vw,420px);color:var(--ink)}dialog::backdrop{background:#0008}
+main button.main{font:inherit;padding:10px 18px;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer}
+</style>
+<script src="motyw.js?v=5"></script>
+</head>
+<body>
+<header><div class="wrap"><a href="index.html" style="color:inherit;position:relative;z-index:1">← Strona główna</a><h1>Forum</h1></div></header>
+<main class="wrap">
+  <p id="me"></p>
+  <section id="listView" hidden>
+    <nav id="cats" aria-label="Kategorie"></nav>
+    <p><button id="newBtn" class="main" type="button" hidden>Nowy post</button></p>
+    <form id="newForm" class="box" hidden>
+      <h2>Nowy post</h2>
+      <label>Kategoria<select id="newCat" required></select></label>
+      <label>Tytuł<input id="newTitle" minlength="3" maxlength="120" required></label>
+      <label>Treść<textarea id="newText" rows="6" maxlength="5000" required></textarea></label>
+      <button>Opublikuj</button><button id="newCancel" class="plain" type="button">Anuluj</button>
+    </form>
+    <div id="threads"></div>
+    <p><button id="more" class="main" type="button" hidden>Pokaż starsze</button></p>
+  </section>
+  <section id="threadView" hidden>
+    <p><a id="back" href="#">← Wszystkie posty</a></p>
+    <div id="topic"></div>
+    <div id="replies"></div>
+    <form id="replyForm" class="box" hidden>
+      <label>Twoja odpowiedź<textarea id="replyText" rows="4" maxlength="5000" required></textarea></label>
+      <button>Odpowiedz</button>
+    </form>
+  </section>
+  <p id="msg" role="status"></p>
+  <dialog id="report" class="box">
+    <form id="reportForm">
+      <h2>Zgłoś post</h2>
+      <label>Powód (nieobowiązkowo)<textarea id="reason" rows="3" maxlength="300"></textarea></label>
+      <button>Wyślij zgłoszenie</button><button id="reportCancel" class="plain" type="button">Anuluj</button>
+      <p id="reportMsg" role="status"></p>
+    </form>
+  </dialog>
+</main>
+<footer class="site-footer">
+  <div class="cols">
+    <a class="obs-link" href="obs.html">Jak dodać nakładkę do OBS</a>
+    <div class="site-footer-brand"><strong>Chess Live Broadcast</strong><span>Autor: [imię i nazwisko]</span>
+    <!-- Wstaw swoje adresy w miejsce # i zmień napisy -->
+    <nav aria-label="Linki w stopce">
+      <a href="#">Strona 1</a>
+      <a href="#">Strona 2</a>
+      <a href="#">Strona 3</a>
+      <a href="#">Strona 4</a>
+      <a href="#">Strona 5</a>
+    </nav>
+    </div>
+  </div>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a></p>
+</footer>
+<script src="config.js"></script>
+<script src="db.js?v=3"></script>
+<script src="forum.js?v=1"></script>
+<script src="stopka.js?v=3"></script>
+</body>
+</html>
