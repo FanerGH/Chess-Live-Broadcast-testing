@@ -298,7 +298,7 @@ function parseSource(s){
   m=s.match(/broadcast\/(?:([^\/\s]+)\/)?([A-Za-z0-9]{8})(?![A-Za-z0-9-])/);
   if(m)return {type:'broadcast',tourId:m[2],slug:m[1]||''};
   m=s.match(/^round:([A-Za-z0-9]{8})$/);
-  if(m)return {type:'broadcast',round:m[1]};
+  if(m)return {type:'broadcast',round:m[1],pinned:true};
   m=s.match(/(tournament|swiss)[\/:]([A-Za-z0-9]{8})/);
   if(m)return {type:m[1],id:m[2]};
   const ids=s.split(/[\s,]+/).map(x=>(x.match(/^(?:(?:https?:\/\/)?lichess\.org\/)?([A-Za-z0-9]{8})(?:[A-Za-z0-9]{4})?(?:\/(?:white|black))?(?:[?#].*)?$/)||[])[1]).filter(Boolean);
@@ -358,8 +358,8 @@ async function findSections(src){
     return list;
   }
 }
-/* bieżąca runda: ta, która trwa; między rundami następna, gdy ma już kojarzenia,
-   a dopóki ich nie ma, ostatnio rozegrana */
+/* bieżąca runda: najnowsza z rozpoczętych, dopóki trwa; między rundami następna,
+   gdy ma już kojarzenia (także wtedy, gdy Lichess nie oznaczył jej jeszcze jako trwającej) */
 const begun=r=>r.ongoing||r.finished;
 async function paired(r){
   try{
@@ -368,20 +368,19 @@ async function paired(r){
   }catch(e){console.warn(e);return false}
 }
 async function currentRound(t){
-  const ongoing=t.rounds.find(r=>r.ongoing);
-  if(ongoing)return ongoing;
-  const last=t.rounds.findLastIndex(r=>r.finished),next=t.rounds[last+1];
+  const i=t.rounds.findLastIndex(begun),last=t.rounds[i],next=t.rounds[i+1];
+  if(last?.ongoing)return last;
   if(next&&await paired(next))return next;
-  return t.rounds[last]||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds[0];
+  return last||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds[0];
 }
 async function updateRelay(){
   if(!relay.tourId&&!relay.listed){
     relay.listed=true;
     try{const d=await call('/api/broadcast/-/-/'+roundId);if(d.tour?.id){
-      const t=await call('/api/broadcast/'+d.tour.id),linked=t.rounds.find(r=>r.id===roundId);
-      /* link do rundy bez kojarzeń, która jeszcze nie ruszyła: na razie pokazujemy poprzednią */
-      if(linked&&!begun(linked)&&t.rounds.some(begun)&&!hashParam('r')&&!(obs&&obsChoice.round)&&!await paired(linked)){relay.tourId=relay.tour=d.tour.id;relay.round=null;lastRound=0}
-      else{chosenRound=roundId;showRounds(t.rounds)}
+      /* link z adresem rundy też śledzi bieżącą rundę; konkretną przypina tylko wybór z listy,
+         adres partii (r=) albo nakładka OBS (round:ID) */
+      if(!relay.pinned&&!hashParam('r')&&!(obs&&obsChoice.round)){relay.tourId=relay.tour=d.tour.id;relay.round=null;lastRound=0}
+      else{chosenRound=roundId;showRounds((await call('/api/broadcast/'+d.tour.id)).rounds)}
     }}catch(e){console.warn(e)}
   }
   if(relay.tourId&&!relay.tour){
