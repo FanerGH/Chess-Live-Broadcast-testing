@@ -358,10 +358,18 @@ async function findSections(src){
     return list;
   }
 }
+/* bieżąca runda: ta, która trwa, a zanim ruszy następna, ostatnio rozegrana */
+const begun=r=>r.ongoing||r.finished;
+const currentRound=t=>t.rounds.find(r=>r.ongoing)||t.rounds.findLast(r=>r.finished)||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds[0];
 async function updateRelay(){
   if(!relay.tourId&&!relay.listed){
     relay.listed=true;
-    try{const d=await call('/api/broadcast/-/-/'+roundId);if(d.tour?.id){const t=await call('/api/broadcast/'+d.tour.id);chosenRound=roundId;showRounds(t.rounds)}}catch(e){console.warn(e)}
+    try{const d=await call('/api/broadcast/-/-/'+roundId);if(d.tour?.id){
+      const t=await call('/api/broadcast/'+d.tour.id),linked=t.rounds.find(r=>r.id===roundId);
+      /* link do rundy, która jeszcze nie ruszyła: do jej startu pokazujemy poprzednią */
+      if(linked&&!begun(linked)&&t.rounds.some(begun)&&!hashParam('r')&&!(obs&&obsChoice.round)){relay.tourId=relay.tour=d.tour.id;relay.round=null;lastRound=0}
+      else{chosenRound=roundId;showRounds(t.rounds)}
+    }}catch(e){console.warn(e)}
   }
   if(relay.tourId&&!relay.tour){
     const list=await findSections(relay);
@@ -371,7 +379,7 @@ async function updateRelay(){
   }
   if(relay.tourId&&Date.now()-lastRound>60000){
     const t=await call('/api/broadcast/'+relay.tour);
-    const r=t.rounds.find(r=>r.ongoing)||t.rounds.find(r=>r.id===t.defaultRoundId)||t.rounds.at(-1);
+    const r=currentRound(t);
     showRounds(t.rounds);
     roundId=chosenRound||r.id;lastRound=Date.now();
   }
