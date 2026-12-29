@@ -759,7 +759,7 @@ async function refreshView(){
   else if(relay)try{line=pgnGame(await call(`/api/broadcast/round/${roundId}.pgn`,{},'application/x-chess-pgn'),roundId+'/'+id)}catch(e){console.warn(e)}
   else line=lineFrom(key.split(' ').filter(Boolean),g.initialFen);
   if(!view||view.id!==id)return;
-  if(!line||line.length<2&&relay)line=[fromFen(g.fen)];
+  if(!line||line.length<2&&relay)line=[fromFen(g.fen||START+' w KQkq - 0 1')]; /* przed startem partii nie ma jeszcze pozycji */
   const follow=view.ply>=view.line.length-1;
   if(view.key!==null&&line.length>view.line.length){moveSound(line.at(-1),line.at(-2));if(follow&&!view.side.length)arrows=[]}
   view.line=line;view.key=key;view.ply=follow?line.length-1:Math.min(view.ply,line.length-1);
