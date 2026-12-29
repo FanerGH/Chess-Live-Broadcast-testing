@@ -1,4 +1,4 @@
-/* Czat przy turnieju: tylko dla zalogowanych. Sesję zapisuje konto.html,
+/* Czat przy turnieju: czyta każdy, piszą tylko zalogowani. Sesję zapisuje konto.html,
    a nick pochodzi z profilu (baza sama go wpisuje do wiadomości). */
 (()=>{
   const q=new URLSearchParams(location.search),room=q.get('t')||q.get('gry');
@@ -56,16 +56,14 @@
     }
     return s.access;
   }
-  const api=async(path,opt)=>send('/rest/v1/'+path,opt,await token());
+  const api=async(path,opt)=>send('/rest/v1/'+path,opt,await token().catch(()=>null));
   let enabled=true,hasNick=false;
   /* co widać: zachęta do logowania, prośba o nick albo czat z polem wiadomości */
   function show(t){
     const note=el('chatLogin');
     note.hidden=!!t&&hasNick;
-    note.innerHTML=!t?'<a href="konto.html">Zaloguj się</a>, żeby czytać i pisać na czacie.':'<a href="konto.html">Ustaw nick w profilu</a>, żeby pisać na czacie.';
-    el('chatList').hidden=!t;
+    note.innerHTML=!t?'<a href="konto.html">Zaloguj się</a>, żeby pisać na czacie.':'<a href="konto.html">Ustaw nick w profilu</a>, żeby pisać na czacie.';
     el('chatForm').hidden=!t||!hasNick||!enabled;
-    el('chatMsg').hidden=!t;
   }
   async function refresh(){
     try{
@@ -74,17 +72,16 @@
         const user=await send('/auth/v1/user',{},t);
         hasNick=!!(await send('/rest/v1/profile?select=nick&id=eq.'+user.id,{},t))[0];
       }
-      if(!t){hasNick=false;shown='';el('chatList').replaceChildren()}
+      if(!t)hasNick=false;
       show(t);
-      return t;
     }catch(e){
       if(e.status===401)try{localStorage.removeItem('konto')}catch(err){}
-      console.warn(e);return null;
+      console.warn(e);
     }
   }
   let shown='';
   async function load(){
-    if(!await refresh())return;
+    await refresh();
     try{
       const rows=(await api('czat?select=id,nick,tresc,created_at&order=id.desc&limit=50&turniej=eq.'+encodeURIComponent(room))).reverse();
       const key=rows.map(r=>r.id).join();
