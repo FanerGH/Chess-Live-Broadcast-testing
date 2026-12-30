@@ -2,7 +2,7 @@
    a nick pochodzi z profilu (baza sama go wpisuje do wiadomości). */
 (()=>{
   const q=new URLSearchParams(location.search),room=q.get('t')||q.get('gry');
-  if(!room||/[?&#]obs=/.test(location.href)||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
+  if(!window.KONTA||!room||/[?&#]obs=/.test(location.href)||typeof CONFIG==='undefined'||CONFIG.url.includes('TWOJ'))return;
   const box=document.createElement('details');
   box.id='chat';box.open=true;
   box.innerHTML=`<summary>Czat</summary>

@@ -1,6 +1,11 @@
 /* Ustawienia przeglądarki (ciasteczko) i tryb ciemny: przyciski w nagłówku.
    Bez wyboru motywu strona idzie za ustawieniem urządzenia.
    W nakładce OBS domyślnie jasny; ciemny po dopisaniu &motyw=ciemny. */
+/* Konta użytkowników, czat i forum. false = ukryte; żeby włączyć, zmień na true
+   (i podbij numer motyw.js?v= w plikach HTML, a rejestrację włącz w Supabase). */
+window.KONTA=false;
+if(!KONTA&&/\/(konto|forum)(\.html)?$/.test(location.pathname))location.replace('index.html');
+
 (()=>{
   const root=document.documentElement,q=new URLSearchParams(location.search),obs=/[?&#]obs=/.test(location.href);
   const DEFAULTS={motyw:'auto',dzwiek:false,strzalki:1,pasek:true,oceny:true};
@@ -50,6 +55,10 @@
   #options input{width:20px;height:20px;margin:0}
   #options small{display:block;opacity:.7;margin:8px 0 12px}
   #options button{font:inherit;padding:9px 18px;border:0;border-radius:10px;background:#3576bd;color:#fff;cursor:pointer}`;
+  if(!KONTA){
+    root.classList.add('bez-kont');
+    style.textContent+=`html.bez-kont :is(a[href^="forum.html"],a[href^="konto.html"],#zg){display:none!important}`;
+  }else style.textContent+='.tylko-bez-kont{display:none}';
   document.head.append(style);
   if(obs)return;
   addEventListener('DOMContentLoaded',()=>{
@@ -72,7 +81,7 @@
     const fields=[...dialog.querySelectorAll('[data-k]')];
     for(const f of fields)f.onchange=()=>ustawienia.set(f.dataset.k,f.type==='checkbox'?f.checked:f.dataset.k==='strzalki'?+f.value:f.value);
     gear.onclick=()=>{for(const f of fields)f.type==='checkbox'?f.checked=data[f.dataset.k]:f.value=data[f.dataset.k];dialog.showModal()};
-    if(!location.pathname.endsWith('konto.html'))header.append(make('a',{id:'account',href:'konto.html',textContent:'♟',title:'Twoje konto',ariaLabel:'Twoje konto'}));
+    if(KONTA&&!location.pathname.endsWith('konto.html'))header.append(make('a',{id:'account',href:'konto.html',textContent:'♟',title:'Twoje konto',ariaLabel:'Twoje konto'}));
     header.append(gear,themeButton);
     document.body.append(dialog);
   });
