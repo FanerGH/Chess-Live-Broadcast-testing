@@ -1,1 +1,3 @@
-Punkty pobieraj z Lichessa, nie obliczaj sam (dodawaj tylko pod koniec partii ale sprawdzaj z Lichessem)
+Kiedy jest dodany turniej, który ma wiele etapów automatycznie dodawaj wszystkie aktywne etapy tego turnieju na stronę główną,
+Jeśli był włączony na popularnych to inne etapy również na popularne, a jak na inne turnieje, no to też na inne turnieje
+Jeśli wcześniejszy etap się zakończył i był na popularnych to przerzuć go na pozostałe turnieje a nowy etap na popularne
