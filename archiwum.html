@@ -53,7 +53,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 .notice b{display:block;font:700 18px Georgia,serif}
 .note{color:var(--soft);font-size:14px}
 </style>
-<script src="motyw.js?v=5"></script>
+<script src="motyw.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html" style="color:inherit;position:relative;z-index:1">← Strona główna</a><h1>Archiwum turniejów</h1></div></header>
@@ -76,7 +76,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <a class="obs-link" href="obs.html">Jak dodać nakładkę do OBS</a>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a> · <a href="prywatnosc.html">Polityka prywatności</a> · <a href="regulamin.html">Regulamin</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="ruch.js?v=1"></script>
@@ -92,6 +92,7 @@ $('q').oninput=render;
 if(!ready)$('msg').textContent='Strona nie jest jeszcze połączona z bazą.';
 else db(LIST).then(d=>{all=d.filter(t=>t.archiwum).sort((a,b)=>String(b.koniec_at||'').localeCompare(String(a.koniec_at||'')));render()}).catch(e=>$('msg').textContent='Nie udało się pobrać archiwum: '+e.message);
 </script>
+<script src="reklamy.js?v=1"></script>
 <script src="stopka.js?v=3"></script>
 </body>
 </html>

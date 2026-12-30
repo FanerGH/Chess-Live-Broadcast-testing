@@ -53,7 +53,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 .notice b{display:block;font:700 18px Georgia,serif}
 .note{color:var(--soft);font-size:14px}
 </style>
-<script src="motyw.js?v=5"></script>
+<script src="motyw.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap brand">
@@ -83,7 +83,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <a class="obs-link" href="obs.html">Jak dodać nakładkę do OBS</a>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="admin.html">Panel organizatora</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="admin.html">Panel organizatora</a> · <a href="prywatnosc.html">Polityka prywatności</a> · <a href="regulamin.html">Regulamin</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="ruch.js?v=1"></script>
@@ -196,6 +196,7 @@ else{
   db('/rest/v1/wpisy?select=*&order=created_at.desc&limit=100').then(d=>{posts=d;if(loaded||tab)render()}).catch(e=>console.warn(e));
 }
 </script>
+<script src="reklamy.js?v=1"></script>
 <script src="stopka.js?v=3"></script>
 </body>
 </html>

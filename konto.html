@@ -57,8 +57,9 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 .box button,.box .google{display:inline-block;font:inherit;padding:10px 16px;margin:6px 6px 0 0;border:0;border-radius:10px;background:var(--blue);color:#fff;cursor:pointer;text-decoration:none}
 .box button.plain{background:transparent;color:var(--blue);padding-left:0;padding-right:0;margin-right:14px}
 #msg{text-align:center;font-weight:600}
+.box .check{font-size:14px}.box .check input{display:inline;width:auto;margin:0 6px 0 0}#delete{background:#b3261e}
 </style>
-<script src="motyw.js?v=5"></script>
+<script src="motyw.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html" style="color:inherit;position:relative;z-index:1">← Strona główna</a><h1>Twoje konto</h1></div></header>
@@ -68,6 +69,7 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <h2>Logowanie</h2>
     <label>E-mail<input id="email" type="email" autocomplete="email" required></label>
     <label>Hasło<input id="pass" type="password" autocomplete="current-password" minlength="8" required></label>
+    <label class="check"><input id="agree" type="checkbox"> Zakładając konto: mam co najmniej 16 lat i akceptuję <a href="regulamin.html" target="_blank">regulamin</a> oraz <a href="prywatnosc.html" target="_blank">politykę prywatności</a>.</label>
     <button>Zaloguj</button><button id="signup" type="button">Załóż konto</button>
     <a id="google" class="google" hidden>Zaloguj przez Google</a>
     <div><button id="forgot" class="plain" type="button">Nie pamiętam hasła</button></div>
@@ -88,6 +90,11 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <label>ID FIDE<input id="fide" inputmode="numeric" maxlength="10" pattern="[0-9]{4,10}"></label>
     <button>Zapisz</button><button id="logout" class="plain" type="button">Wyloguj</button>
   </form>
+  <div id="danger" class="box" hidden>
+    <h2>Usunięcie konta</h2>
+    <p>Usuwa konto, profil, wiadomości na czacie, reakcje i zgłoszenia. Posty i odpowiedzi na forum zostają, podpisane jako [deleted-user]. Tego nie da się cofnąć.</p>
+    <button id="delete" type="button">Usuń konto</button>
+  </div>
 </main>
 <footer class="site-footer">
   <div class="cols">
@@ -103,11 +110,11 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
     <a class="obs-link" href="obs.html">Jak dodać nakładkę do OBS</a>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="index.html">Strona główna</a> · <a href="prywatnosc.html">Polityka prywatności</a> · <a href="regulamin.html">Regulamin</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="db.js?v=3"></script>
-<script src="konto.js?v=1"></script>
+<script src="konto.js?v=3"></script>
 <script src="stopka.js?v=3"></script>
 </body>
 </html>

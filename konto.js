@@ -2,7 +2,8 @@
 const SESSION='konto',HERE=location.origin+location.pathname;
 let session=null,userId=null;
 const say=m=>$('msg').textContent=m;
-const show=id=>['login','newPass','profile'].forEach(x=>$(x).hidden=x!==id);
+const ADMIN='a5e4b331-7396-4925-b7c4-30753371bd7f'; /* tego konta nie usuwa się ze strony */
+const show=id=>{['login','newPass','profile'].forEach(x=>$(x).hidden=x!==id);$('danger').hidden=id!=='profile'||!userId||userId===ADMIN};
 function keep(d){
   session=d&&{access:d.access_token,refresh:d.refresh_token,until:Date.now()+(+d.expires_in||3600)*1000};
   try{session?localStorage.setItem(SESSION,JSON.stringify(session)):localStorage.removeItem(SESSION)}catch(e){}
@@ -54,6 +55,7 @@ $('login').onsubmit=async e=>{
 };
 $('signup').onclick=async()=>{
   if(!$('login').reportValidity())return;
+  if(!$('agree').checked)return say('Żeby założyć konto, zaznacz zgodę na regulamin i politykę prywatności.');
   say('Zakładam konto…');
   try{
     const d=await auth('signup?redirect_to='+encodeURIComponent(HERE),{email:$('email').value,password:$('pass').value});
@@ -72,6 +74,15 @@ $('newPass').onsubmit=async e=>{
 $('logout').onclick=async()=>{
   try{await auth('logout?scope=local',null,await token())}catch(e){console.warn(e)}
   keep(null);$('profile').reset();say('Wylogowano.');show('login');
+};
+
+$('delete').onclick=async()=>{
+  if(!confirm('Na pewno usunąć konto? Posty na forum zostaną jako [deleted-user]. Tego nie da się cofnąć.'))return;
+  say('Usuwam…');
+  try{
+    await db('/rest/v1/rpc/usun_konto',{method:'POST',body:'{}'},await token());
+    userId=null;keep(null);$('profile').reset();show('login');say('Konto zostało usunięte.');
+  }catch(e){say(e.status===404?'Usuwanie konta nie jest jeszcze włączone w bazie. Napisz do organizatora.':'Nie usunięto konta: '+e.message)}
 };
 
 (()=>{

@@ -44,7 +44,7 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
 #plList .row input{margin:0 0 6px;width:100%}#plList .row span:first-child{flex:1 1 260px}#plLimit{width:90px}
 .ru{width:100%;border-collapse:collapse}.ru td{padding:3px 6px;overflow-wrap:anywhere}.ru td:last-child{text-align:right;white-space:nowrap}.ru .bar{width:65%}.ru .bar i{display:block;height:10px;border-radius:5px;background:#3576bd}
 </style>
-<script src="motyw.js?v=5"></script>
+<script src="motyw.js?v=6"></script>
 </head>
 <body>
 <header><div class="wrap"><a href="index.html">← Strona główna</a><h1>Panel organizatora</h1></div></header>
@@ -141,7 +141,7 @@ select{font:inherit;padding:11px 14px;border-radius:10px;border:1px solid #e3dbc
     <a class="obs-link" href="obs.html">Jak dodać nakładkę do OBS</a>
     </div>
   </div>
-  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span></p>
+  <p class="copy"><span>© 2026 Chess Live Broadcast. Wszelkie prawa zastrzeżone.</span> · <a href="prywatnosc.html">Polityka prywatności</a> · <a href="regulamin.html">Regulamin</a></p>
 </footer>
 <script src="config.js"></script>
 <script src="db.js?v=3"></script>
@@ -314,7 +314,7 @@ async function loadReports(){
       const w=r.forum_watki,p=r.forum_posty,x=w||p;
       if(!x)return '';
       const href=`forum.html#w=${+(w?w.id:p.watek)}${p?'&p='+ +p.id:''}`;
-      return `<div class="row"><span style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${w?'Post: '+esc(w.tytul):'Odpowiedź'}</b> · autor: ${esc(x.profile?.nick)}<br>${esc(x.tresc)}<br><small>Zgłosił(a): ${esc(r.profile?.nick)} · ${new Date(r.created_at).toLocaleString('pl-PL')}${r.powod?' · powód: '+esc(r.powod):''}</small></span><span><a href="${href}" target="_blank" rel="noopener">Otwórz na forum</a> <button data-zg="${+r.id}" type="button">Odrzuć zgłoszenie</button></span></div>`;
+      return `<div class="row"><span style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${w?'Post: '+esc(w.tytul):'Odpowiedź'}</b> · autor: ${esc(x.profile?.nick||'[deleted-user]')}<br>${esc(x.tresc)}<br><small>Zgłosił(a): ${esc(r.profile?.nick)} · ${new Date(r.created_at).toLocaleString('pl-PL')}${r.powod?' · powód: '+esc(r.powod):''}</small></span><span><a href="${href}" target="_blank" rel="noopener">Otwórz na forum</a> <button data-zg="${+r.id}" type="button">Odrzuć zgłoszenie</button></span></div>`;
     }).join('');
     $('zgMsg').textContent=rows.length?'':'Brak zgłoszeń.';
   }catch(e){
