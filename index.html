@@ -89,10 +89,12 @@ body{overflow-x:clip}body.obs .site-footer{display:none}
 <script src="ruch.js?v=1"></script>
 <script src="db.js?v=3"></script>
 <script src="polska.js?v=3"></script>
+<script src="etapy.js?v=1"></script>
 <script>
 let all=[],filter='Wszystkie',posts=[],poland=null,polandError='',loaded=false;
 let tab=location.hash.slice(1);
 const states=new Map();
+let stages=[],popular=new Map(); /* etapy dodane same i popularność zmieniona przez etapy (etapy.js) */
 const dateState=t=>{const now=Date.now(),a=Date.parse(t.start_at),b=Date.parse(t.koniec_at);return a>now?'Wkrótce':b<now?'Zakończony':a<=now&&b>=now?'Trwa':''};
 const state=t=>states.get(t.link)||dateState(t);
 
@@ -154,9 +156,9 @@ function render(){
     $('msg').textContent=list.length?'':'Nie ma jeszcze aktualności.';
     return;
   }
-  const shown=all.filter(t=>!t.archiwum&&!expired(t));
+  const shown=[...all.filter(t=>!t.archiwum&&!expired(t)).map(t=>popular.has(t.link)?{...t,popularny:popular.get(t.link)}:t),...stages];
   const list=shown.filter(t=>norm(t.nazwa).includes(query)&&(filter==='Wszystkie'||kind(t.link)===filter));
-  const found=extra.q===$('q').value.trim()&&filter!=='Arena'&&filter!=='Szwajcar'&&filter!=='Partia'?extra.list.filter(t=>!all.some(a=>a.link.includes(t.id))):[];
+  const found=extra.q===$('q').value.trim()&&filter!=='Arena'&&filter!=='Szwajcar'&&filter!=='Partia'?extra.list.filter(t=>![...all,...stages].some(a=>a.link.includes(t.id))):[];
   $('list').innerHTML=grid('Popularne',list.filter(t=>t.popularny).map(t=>card(t,state(t))),'featured')+grid('Pozostałe turnieje',[...list.filter(t=>!t.popularny).map(t=>card(t,state(t))),...found.map(t=>card(t,'Z Lichess'))]);
   $('msg').textContent=!loaded?'Ładuję turnieje…':list.length||found.length?'':shown.length?'Żaden turniej nie pasuje do wyszukiwania.':'Nie ma jeszcze turniejów. Zajrzyj wkrótce.';
   const kinds=[...new Set(shown.map(t=>kind(t.link)))];
@@ -189,7 +191,8 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 if(tab==='polska')loadPoland();
 if(!ready){$('msg').textContent='Strona nie jest jeszcze połączona z bazą. Uzupełnij plik config.js.';}
 else{
-  db(LIST).then(d=>{all=d;loaded=true;render();loadStates()}).catch(e=>$('msg').textContent='Nie udało się pobrać turniejów: '+e.message);
+  db(LIST).then(d=>{all=d;loaded=true;render();loadStates();
+    addStages(all,(extra,changes,labels)=>{stages=extra;popular=changes;labels.forEach((v,k)=>states.set(k,v));render()}).catch(e=>console.warn(e))}).catch(e=>$('msg').textContent='Nie udało się pobrać turniejów: '+e.message);
   db('/rest/v1/wpisy?select=*&order=created_at.desc&limit=100').then(d=>{posts=d;if(loaded||tab)render()}).catch(e=>console.warn(e));
 }
 </script>
