@@ -77,7 +77,7 @@ $('logout').onclick=async()=>{
 };
 
 $('delete').onclick=async()=>{
-  if(!confirm('Na pewno usunąć konto i wszystkie swoje wpisy? Tego nie da się cofnąć.'))return;
+  if(!confirm('Na pewno usunąć konto? Posty na forum zostaną jako [deleted-user]. Tego nie da się cofnąć.'))return;
   say('Usuwam…');
   try{
     await db('/rest/v1/rpc/usun_konto',{method:'POST',body:'{}'},await token());

@@ -50,7 +50,7 @@ const problem=e=>e.status===404||/does not exist|schema cache|could not find/i.t
   :/foreign key/.test(e.message)?'Tego posta już nie ma.':/check constraint/.test(e.message)?'Tekst jest za krótki albo za długi.':e.message;
 
 const stamp=v=>new Date(v).toLocaleString('pl-PL',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const byline=x=>el('div',{className:'meta',textContent:`${PIECE[x.profile?.avatar]||'♙'} ${x.profile?.nick||'?'} · ${stamp(x.created_at)}`});
+const byline=x=>el('div',{className:'meta',textContent:`${PIECE[x.profile?.avatar]||'♙'} ${x.profile?.nick||'[deleted-user]'} · ${stamp(x.created_at)}`});
 const tag=c=>el('span',{className:'tag',textContent:CATS[c]||CATS.inne});
 
 /* --- lista --- */

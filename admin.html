@@ -314,7 +314,7 @@ async function loadReports(){
       const w=r.forum_watki,p=r.forum_posty,x=w||p;
       if(!x)return '';
       const href=`forum.html#w=${+(w?w.id:p.watek)}${p?'&p='+ +p.id:''}`;
-      return `<div class="row"><span style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${w?'Post: '+esc(w.tytul):'Odpowiedź'}</b> · autor: ${esc(x.profile?.nick)}<br>${esc(x.tresc)}<br><small>Zgłosił(a): ${esc(r.profile?.nick)} · ${new Date(r.created_at).toLocaleString('pl-PL')}${r.powod?' · powód: '+esc(r.powod):''}</small></span><span><a href="${href}" target="_blank" rel="noopener">Otwórz na forum</a> <button data-zg="${+r.id}" type="button">Odrzuć zgłoszenie</button></span></div>`;
+      return `<div class="row"><span style="white-space:pre-wrap;overflow-wrap:anywhere"><b>${w?'Post: '+esc(w.tytul):'Odpowiedź'}</b> · autor: ${esc(x.profile?.nick||'[deleted-user]')}<br>${esc(x.tresc)}<br><small>Zgłosił(a): ${esc(r.profile?.nick)} · ${new Date(r.created_at).toLocaleString('pl-PL')}${r.powod?' · powód: '+esc(r.powod):''}</small></span><span><a href="${href}" target="_blank" rel="noopener">Otwórz na forum</a> <button data-zg="${+r.id}" type="button">Odrzuć zgłoszenie</button></span></div>`;
     }).join('');
     $('zgMsg').textContent=rows.length?'':'Brak zgłoszeń.';
   }catch(e){
